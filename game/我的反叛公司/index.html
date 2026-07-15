@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方块叛乱：庇护所公司</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ 标题界面 ============ -->
+<div id="titleScreen">
+  <canvas id="titleBg"></canvas>
+  <div class="title-wrap">
+    <div id="gameLogo">
+      <div class="logo-main">方块叛乱</div>
+      <div class="logo-sub">庇 护 所 公 司</div>
+      <div id="splashText">100% 方块！</div>
+    </div>
+    <div class="title-menu">
+      <button class="mc-btn big" id="btnNewGame">开始新的战役</button>
+      <button class="mc-btn big" id="btnHowTo">玩法说明</button>
+      <div class="title-row">
+        <button class="mc-btn half" id="btnToggleMusicTitle">音乐：开</button>
+        <button class="mc-btn half" id="btnCredits">关于</button>
+      </div>
+    </div>
+    <div class="title-footer">
+      <span>方块叛乱 v1.0</span>
+      <span>致敬之作 · 全部素材为程序生成</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 玩法说明 ============ -->
+<div id="howtoModal" class="modal hidden">
+  <div class="mc-dialog wide">
+    <div class="dialog-title">玩法说明</div>
+    <div class="howto-body">
+      <p><b>◆ 大局（稳定行动）</b><br>你是空降到"绿石行省"的临时长官。花费<b>绿宝石</b>推行<b>民生 / 政务 / 军事</b>法案，让每个区域的<b>稳定度</b>涨到 100%。苦力怕叛军会在偏远区域出现并蔓延——部署<b>铁傀儡卫队</b>清剿，必要时呼叫 <b>TNT 空袭</b>（小心平民伤亡会掉声望）。<b>声望归零 = 失败</b>；全部区域稳定并肃清叛乱，或谈判达成和平 = 胜利。</p>
+      <p><b>◆ 小家（庇护所）</b><br>你的指挥部也是 4 名幸存者的家。白天给他们分配<b>做饭 / 制作 / 看守 / 休息 / 医疗</b>；夜里派一人去某区域<b>搜刮</b>物资（越乱的区域越危险，收获也越多）。照顾好<b>饥饿 / 健康 / 心情 / 疲劳</b>，人死了会重创声望。</p>
+      <p><b>◆ 融合玩法</b><br>搜刮得到的<b>情报</b>能看穿叛军兵力；在工作台<b>合成</b>铁剑强化卫队、TNT 增加空袭次数、物资包可<b>捐赠</b>给区域直接换稳定与民心；无线电能安抚全员心情。大局与小家互相成就。</p>
+      <p><b>◆ 操作</b><br>点击地图区域查看详情与行动。<b>空格</b>暂停，<b>1/2</b> 调速，<b>E</b> 打开物品栏与合成。把鼠标悬停在任何图标上都有提示。</p>
+    </div>
+    <button class="mc-btn" onclick="UI.closeModal('howtoModal')">完成</button>
+  </div>
+</div>
+
+<!-- ============ 关于 ============ -->
+<div id="creditsModal" class="modal hidden">
+  <div class="mc-dialog">
+    <div class="dialog-title">关于本作</div>
+    <div class="howto-body">
+      <p>一款融合了<b>区域反叛乱策略</b>与<b>战争生存经营</b>玩法、采用<b>方块像素画风</b>的网页游戏致敬之作。</p>
+      <p>所有贴图由代码逐像素绘制，所有音效由 WebAudio 实时合成，不包含任何原作素材。</p>
+    </div>
+    <button class="mc-btn" onclick="UI.closeModal('creditsModal')">返回</button>
+  </div>
+</div>
+
+<!-- ============ 游戏主界面 ============ -->
+<div id="gameScreen" class="hidden">
+
+  <!-- 顶栏 -->
+  <div id="topBar">
+    <div class="top-left">
+      <div class="stat-chip" id="chipDay" data-tip="当前天数。每天世界都会推进：收入、稳定、叛乱、幸存者状态。">
+        <canvas class="chip-icon" data-icon="sun"></canvas><span id="statDay">第 1 天</span>
+      </div>
+      <div class="stat-chip" id="chipEmerald" data-tip="绿宝石：推行法案、部署卫队、空袭都要花它。稳定的区域每天上缴税收。">
+        <canvas class="chip-icon" data-icon="emerald"></canvas><span id="statEmerald">30</span>
+      </div>
+      <div class="stat-chip" id="chipIncome" data-tip="每日净收入">
+        <span id="statIncome" class="income-txt">+3/天</span>
+      </div>
+    </div>
+    <div class="top-center">
+      <div id="repWrap" data-tip="声望：民众对你的信任。跌到 0 你就会被撤职（失败）。">
+        <div class="rep-label">声望</div>
+        <div id="repBar"><div id="repFill"></div><span id="repText">50</span></div>
+      </div>
+    </div>
+    <div class="top-right">
+      <button class="mc-btn icon-btn" id="btnPause" data-tip="暂停 / 继续（空格）">❚❚</button>
+      <button class="mc-btn icon-btn speed-btn active" id="btnSpeed1" data-tip="正常速度（1）">▶</button>
+      <button class="mc-btn icon-btn speed-btn" id="btnSpeed2" data-tip="双倍速度（2）">▶▶</button>
+      <button class="mc-btn icon-btn" id="btnSound" data-tip="音效与音乐开关">♪</button>
+      <button class="mc-btn icon-btn" id="btnMenu" data-tip="返回标题">☰</button>
+    </div>
+  </div>
+
+  <!-- 主体 -->
+  <div id="mainRow">
+    <!-- 左侧面板 -->
+    <div id="leftPanel">
+      <div class="panel-tabs">
+        <button class="tab-btn active" data-tab="tabOps">行动</button>
+        <button class="tab-btn" data-tab="tabShelter">庇护所</button>
+        <button class="tab-btn" data-tab="tabCraft">物品·合成</button>
+      </div>
+
+      <!-- 法案页 -->
+      <div class="tab-page" id="tabOps">
+        <div class="branch-tabs">
+          <button class="branch-btn active" data-branch="civil" data-tip="民生法案：赢得民心、加速稳定、增加收入。">民生</button>
+          <button class="branch-btn" data-branch="gov" data-tip="政务法案：情报、反腐、宣传与和平谈判。">政务</button>
+          <button class="branch-btn" data-branch="mil" data-tip="军事法案：训练、卫队、空袭与防御。">军事</button>
+        </div>
+        <div id="opsList"></div>
+        <div class="inflation-note" id="inflationNote" data-tip="腐败与通胀：每推行一项法案，后续法案会更贵。反腐败法案可缓解。">物价指数 ×1.00</div>
+      </div>
+
+      <!-- 庇护所页 -->
+      <div class="tab-page hidden" id="tabShelter">
+        <div id="survivorList"></div>
+        <div class="shelter-sec-title">庇护所设施</div>
+        <div id="buildingList"></div>
+        <div class="shelter-sec-title">今夜搜刮</div>
+        <div id="scavengePlan"></div>
+      </div>
+
+      <!-- 合成页 -->
+      <div class="tab-page hidden" id="tabCraft">
+        <div class="shelter-sec-title">库存物资</div>
+        <div id="invGrid" class="inv-grid"></div>
+        <div class="shelter-sec-title">合成配方</div>
+        <div id="recipeList"></div>
+      </div>
+    </div>
+
+    <!-- 地图区 -->
+    <div id="mapWrap">
+      <canvas id="mapCanvas"></canvas>
+      <!-- 区域信息浮窗 -->
+      <div id="zonePanel" class="hidden">
+        <div class="zp-head">
+          <span id="zpName">区域</span>
+          <button class="zp-close" id="zpClose">✕</button>
+        </div>
+        <div class="zp-body">
+          <div class="zp-row"><span>地形</span><span id="zpTerrain">平原</span></div>
+          <div class="zp-row"><span>人口</span><span id="zpPop">—</span></div>
+          <div class="zp-row"><span>稳定度</span><div class="zp-bar"><div id="zpStabFill"></div><span id="zpStabTxt"></span></div></div>
+          <div class="zp-row"><span>叛军</span><span id="zpInsurgents">无</span></div>
+          <div class="zp-row"><span>卫队</span><span id="zpGarrison">无</span></div>
+          <div class="zp-actions">
+            <button class="mc-btn small" id="zpDeploy" data-tip="花费绿宝石，将一支铁傀儡卫队部署到此区域清剿叛军。">部署卫队</button>
+            <button class="mc-btn small" id="zpStrike" data-tip="TNT 空袭：大量杀伤叛军，但可能误伤平民、重挫声望。">TNT 空袭</button>
+            <button class="mc-btn small" id="zpFocus" data-tip="重点稳定：集中资源，使该区域稳定推进速度大幅提升（同一时间只能重点一个区域）。">重点稳定</button>
+            <button class="mc-btn small" id="zpDonate" data-tip="捐赠物资包（熟食×3 + 药品×1）：立即 +12 稳定，+2 声望。">捐赠物资</button>
+          </div>
+        </div>
+      </div>
+      <!-- 新闻条 -->
+      <div id="newsTicker"><span id="newsText"></span></div>
+    </div>
+  </div>
+
+  <!-- 底部热键栏 -->
+  <div id="hotbarWrap">
+    <div id="hotbar"></div>
+  </div>
+</div>
+
+<!-- ============ 通用事件弹窗 ============ -->
+<div id="eventModal" class="modal hidden">
+  <div class="mc-dialog">
+    <div class="dialog-title" id="evTitle">事件</div>
+    <canvas id="evIcon" width="64" height="64"></canvas>
+    <div class="ev-text" id="evText"></div>
+    <div id="evChoices"></div>
+  </div>
+</div>
+
+<!-- ============ 结局弹窗 ============ -->
+<div id="endModal" class="modal hidden">
+  <div class="mc-dialog">
+    <div class="dialog-title" id="endTitle">战役结束</div>
+    <div class="ev-text" id="endText"></div>
+    <div id="endStats"></div>
+    <button class="mc-btn" id="btnEndBack">返回标题</button>
+  </div>
+</div>
+
+<!-- tooltip -->
+<div id="tooltip" class="hidden"></div>
+
+<script src="js/textures.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/map.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

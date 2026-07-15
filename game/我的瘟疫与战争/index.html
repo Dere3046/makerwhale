@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方块瘟疫与叛乱 · Blocky Plague & Rebellion</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ========================= 标题画面 ========================= -->
+<div id="title-screen">
+  <canvas id="title-bg" class="bg-canvas"></canvas>
+  <div class="title-vignette"></div>
+  <div class="content">
+    <div class="title-logo">
+      <div class="logo-row">
+        <span class="logo-word plague">方块瘟疫</span>
+        <span class="logo-amp">&amp;</span>
+        <span class="logo-word rebel">叛乱</span>
+      </div>
+      <div class="logo-sub">BLOCKY&nbsp;PLAGUE&nbsp;&amp;&nbsp;REBELLION</div>
+      <div class="logo-splash" id="logo-splash">感染世界！</div>
+    </div>
+
+    <p class="title-tip">在方块世界中传播感染、赢得民心、推翻政府</p>
+
+    <div class="menu-buttons">
+      <button class="mc-btn wide" id="btn-play">开始新游戏</button>
+      <button class="mc-btn wide" id="btn-howto">游戏帮助</button>
+      <button class="mc-btn wide small-toggle" id="btn-sound">音效: 开</button>
+    </div>
+
+    <div class="title-footer">v1.0 · 程序化像素资源 · 原创致敬作品</div>
+  </div>
+</div>
+
+<!-- ========================= 难度/派系选择 ========================= -->
+<div id="setup-screen" class="overlay">
+  <div class="mc-window">
+    <div class="mc-window-title">选择难度</div>
+    <div class="mc-window-body">
+      <div class="diff-grid">
+        <button class="diff-card easy" data-diff="easy">
+          <div class="diff-ico">🌱</div>
+          <div class="diff-name">和平</div>
+          <div class="diff-desc">资源充足 · 政府迟钝<br>解药研发缓慢</div>
+        </button>
+        <button class="diff-card normal" data-diff="normal">
+          <div class="diff-ico">⚔️</div>
+          <div class="diff-name">普通</div>
+          <div class="diff-desc">标准平衡<br>政府正常反应</div>
+        </button>
+        <button class="diff-card hard" data-diff="hard">
+          <div class="diff-ico">💀</div>
+          <div class="diff-name">困难</div>
+          <div class="diff-desc">资源紧张 · 政府警觉<br>解药飞速推进</div>
+        </button>
+      </div>
+      <div class="setup-actions">
+        <button class="mc-btn" id="btn-back-title">返回</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================= 游戏主界面 ========================= -->
+<div id="game-screen">
+
+  <!-- 顶部资源栏 -->
+  <div id="top-bar">
+    <div class="tb-left">
+      <span class="tb-logo">☣ 叛乱指挥部</span>
+    </div>
+    <div class="tb-res">
+      <div class="res-item" id="res-dna" data-tip="研究点 · 用于疫病研究树">
+        <span class="res-ico">🧬</span><span class="res-val dna" id="dna-val">0</span>
+      </div>
+      <div class="res-item" id="res-fund" data-tip="绿宝石 · 用于治理法案与部署军团">
+        <span class="res-ico">💠</span><span class="res-val fund" id="fund-val">0</span>
+      </div>
+      <div class="res-item" id="res-cmd" data-tip="指挥点 · 用于部署铁傀儡军团">
+        <span class="res-ico">⚙️</span><span class="res-val cmd" id="cmd-val">0</span>
+      </div>
+      <div class="res-item wide" id="res-rep" data-tip="民心 · 归零即失败">
+        <span class="res-ico">❤️</span>
+        <span class="hearts" id="hearts"></span>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="cure-mini" data-tip="政府解药研发进度 · 达到100%你将失败">
+        <span class="cure-ico">🧪</span>
+        <div class="cure-track"><div class="cure-fill" id="cure-fill"></div></div>
+        <span class="cure-pct" id="cure-pct">0%</span>
+      </div>
+      <div class="tb-clock"><span id="clock-day">第1天</span></div>
+      <div id="speed-controls">
+        <button class="speed-btn" data-sp="0" title="暂停">❚❚</button>
+        <button class="speed-btn active" data-sp="1" title="正常">▶</button>
+        <button class="speed-btn" data-sp="2" title="快速">▶▶</button>
+        <button class="speed-btn" data-sp="3" title="极速">▶▶▶</button>
+      </div>
+      <button class="icon-btn" id="btn-menu" title="菜单">☰</button>
+    </div>
+  </div>
+
+  <!-- 主区域 -->
+  <div id="main-area">
+
+    <!-- 左侧：疫病研究树 (瘟疫公司核心) -->
+    <aside id="left-panel" class="side-panel">
+      <div class="panel-tabs" id="left-tabs">
+        <button class="ptab active" data-tab="transmission">💨传播</button>
+        <button class="ptab" data-tab="symptoms">🤒症状</button>
+        <button class="ptab" data-tab="abilities">🧬能力</button>
+      </div>
+      <div class="panel-scroll" id="plague-tree"></div>
+      <div class="panel-foot">
+        <div class="mini-stat"><span>传染</span><b id="stat-inf">0</b></div>
+        <div class="mini-stat"><span>严重</span><b id="stat-sev">0</b></div>
+        <div class="mini-stat"><span>致命</span><b id="stat-let">0</b></div>
+      </div>
+    </aside>
+
+    <!-- 中央：方块地图 -->
+    <div id="map-area">
+      <canvas id="map-canvas"></canvas>
+      <div id="particle-layer"></div>
+      <div id="zone-tooltip" class="zone-tip"></div>
+      <div id="news-ticker"><div class="ticker-track" id="ticker-track"></div></div>
+      <div id="floating-actions"></div>
+    </div>
+
+    <!-- 右侧：治理法案 (反叛公司核心) -->
+    <aside id="right-panel" class="side-panel">
+      <div class="panel-tabs" id="right-tabs">
+        <button class="ptab active" data-tab="civilian">🏘️民生</button>
+        <button class="ptab" data-tab="military">⚔️军事</button>
+        <button class="ptab" data-tab="government">🏛️政务</button>
+      </div>
+      <div class="panel-scroll" id="rebel-initiatives"></div>
+      <div class="panel-foot">
+        <div class="mini-stat"><span>控制</span><b id="stat-ctrl">0/25</b></div>
+        <div class="mini-stat"><span>军团</span><b id="stat-army">0</b></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 底部：区域详情 + 工具热键栏 -->
+  <div id="bottom-bar">
+    <div id="zone-detail">
+      <div class="zd-head">
+        <span class="zd-ico" id="zd-ico">🗺️</span>
+        <span class="zd-name" id="zd-name">— 点击地图选择区域 —</span>
+        <span class="zd-owner" id="zd-owner"></span>
+      </div>
+      <div class="zd-bars">
+        <div class="zd-bar"><label>感染</label><div class="bar"><div class="fill infect" id="zd-infect"></div></div><span id="zd-infect-v">0%</span></div>
+        <div class="zd-bar"><label>民控</label><div class="bar"><div class="fill control" id="zd-control"></div></div><span id="zd-control-v">0%</span></div>
+        <div class="zd-bar"><label>稳定</label><div class="bar"><div class="fill stable" id="zd-stable"></div></div><span id="zd-stable-v">0%</span></div>
+      </div>
+      <div class="zd-info" id="zd-info"></div>
+    </div>
+
+    <div id="hotbar">
+      <div class="hb-slot active" data-tool="inspect" title="观察 (1)"><span class="hb-ico">🔍</span><span class="hb-key">1</span></div>
+      <div class="hb-slot" data-tool="infect" title="投放感染源 (2)"><span class="hb-ico">🧫</span><span class="hb-key">2</span></div>
+      <div class="hb-slot" data-tool="rally" title="鼓动民众 (3)"><span class="hb-ico">📢</span><span class="hb-key">3</span></div>
+      <div class="hb-slot" data-tool="deploy" title="部署军团 (4)"><span class="hb-ico">🗿</span><span class="hb-key">4</span></div>
+      <div class="hb-slot" data-tool="sabotage" title="破坏设施 (5)"><span class="hb-ico">💣</span><span class="hb-key">5</span></div>
+      <div class="hb-cost" id="hb-cost"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================= 弹窗 ========================= -->
+<div id="event-popup" class="overlay">
+  <div class="mc-window event-window">
+    <div class="mc-window-title" id="ev-title">事件</div>
+    <div class="mc-window-body">
+      <div class="ev-icon" id="ev-icon">❗</div>
+      <div class="ev-text" id="ev-text"></div>
+      <div class="ev-choices" id="ev-choices"></div>
+    </div>
+  </div>
+</div>
+
+<div id="end-popup" class="overlay">
+  <div class="mc-window end-window">
+    <div class="mc-window-title" id="end-title">游戏结束</div>
+    <div class="mc-window-body">
+      <div class="end-icon" id="end-icon">💀</div>
+      <div class="end-text" id="end-text"></div>
+      <div class="end-stats" id="end-stats"></div>
+      <div class="setup-actions">
+        <button class="mc-btn" id="btn-restart">再来一局</button>
+        <button class="mc-btn" id="btn-to-title">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="menu-popup" class="overlay">
+  <div class="mc-window">
+    <div class="mc-window-title">游戏菜单</div>
+    <div class="mc-window-body">
+      <div class="setup-actions col">
+        <button class="mc-btn wide" id="btn-resume">继续游戏</button>
+        <button class="mc-btn wide" id="btn-help2">帮助</button>
+        <button class="mc-btn wide" id="btn-sound2">音效: 开</button>
+        <button class="mc-btn wide red" id="btn-quit">放弃并返回</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="help-popup" class="overlay">
+  <div class="mc-window help-window">
+    <div class="mc-window-title">游戏帮助</div>
+    <div class="mc-window-body help-body" id="help-body"></div>
+    <div class="setup-actions"><button class="mc-btn" id="btn-help-close">明白了</button></div>
+  </div>
+</div>
+
+<div id="global-tooltip" class="g-tip"></div>
+
+<script src="textures.js"></script>
+<script src="audio.js"></script>
+<script src="data.js"></script>
+<script src="render.js"></script>
+<script src="sim.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

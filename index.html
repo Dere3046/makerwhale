@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鲸鱼工坊 · 创意游戏平台</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-content">
+    <h1>鲸鱼工坊</h1>
+    <p class="subtitle">创意工坊游戏平台 · 社区驱动 · 开源共享</p>
+    <p class="desc">一个由社区贡献的 HTML5 小游戏合集。向 <code>game/</code> 目录添加你的游戏，即可自动上架！</p>
+  </div>
+</header>
+
+<section class="toolbar">
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="搜索游戏..." autocomplete="off">
+  </div>
+  <div class="tag-filters" id="tagFilters"></div>
+  <div class="game-count" id="gameCount"></div>
+</section>
+
+<main class="game-grid" id="gameGrid">
+  <div class="loading">加载中...</div>
+</main>
+
+<footer>
+  <p>
+    想贡献你的游戏？Fork →
+    在 <code>game/你的游戏名/</code> 下放入 <code>index.html</code> →
+    提交 Pull Request →
+    <strong>CI 自动检测并上架！</strong>
+  </p>
+  <p class="small">平台代码 MIT 开源 · 游戏版权归各自作者所有</p>
+</footer>
+
+<script src="js/games-data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

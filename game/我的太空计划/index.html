@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的太空计划 - Blocky Space Program</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ============ 主菜单 ============ -->
+<div id="menu" class="screen">
+  <div class="menu-panorama"></div>
+  <div class="menu-inner">
+    <div class="game-title">
+      <div class="title-main">我的太空计划</div>
+      <div class="title-sub">BLOCKY SPACE PROGRAM</div>
+      <div class="title-splash" id="splash">飞向月亮方块！</div>
+    </div>
+    <div class="menu-buttons">
+      <button class="mc-btn big" id="btn-start">新的旅程（生存模式）</button>
+      <button class="mc-btn big" id="btn-creative">创造模式（无限资源）</button>
+      <button class="mc-btn big" id="btn-continue">继续存档</button>
+      <div class="menu-row">
+        <button class="mc-btn half" id="btn-howto">操作说明</button>
+        <button class="mc-btn half" id="btn-reset">重置存档</button>
+      </div>
+    </div>
+    <div class="menu-footer">
+      <span>我的太空计划 v1.0</span>
+      <span>方块 × 火箭 = 浪漫</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 操作说明 ============ -->
+<div id="howto" class="screen hidden">
+  <div class="dirt-bg"></div>
+  <div class="howto-inner mc-panel">
+    <h2>操 作 说 明</h2>
+    <div class="howto-cols">
+      <div>
+        <h3>◆ 航天中心（第一人称）</h3>
+        <p><b>W A S D</b> 移动 / <b>空格</b> 跳跃 / <b>Shift</b> 疾跑</p>
+        <p><b>鼠标左键</b> 挖掘方块（获取资源）</p>
+        <p><b>鼠标右键</b> 放置方块</p>
+        <p><b>1 ~ 9</b> 切换快捷栏 / <b>滚轮</b> 切换</p>
+        <p><b>E</b> 进入建筑 / 上发射台</p>
+        <p>挖掘 <b>铁矿·煤矿·红石矿</b> 获得造火箭的材料！</p>
+      </div>
+      <div>
+        <h3>◆ 装配大楼 (VAB)</h3>
+        <p><b>点击左侧零件</b> 添加到火箭</p>
+        <p><b>点击火箭零件</b> 选中 / <b>Del</b> 删除</p>
+        <p><b>拖动</b> 旋转视角 / <b>滚轮</b> 缩放</p>
+        <h3>◆ 飞行</h3>
+        <p><b>空格</b> 点火 / 分级！ <b>Shift / Ctrl</b> 油门</p>
+        <p><b>A / D</b> 俯仰转向 / <b>T</b> SAS 稳定</p>
+        <p><b>M</b> 3D 轨道地图 / <b>, .</b> 时间加速</p>
+        <p><b>Z / X</b> 油门全开 / 关闭</p>
+        <p>目标：冲出 <b>70,000m</b> 大气层 → 环绕轨道 → 飞向<b>方块月球</b>！</p>
+      </div>
+    </div>
+    <button class="mc-btn" id="btn-howto-back">返 回</button>
+  </div>
+</div>
+
+<!-- ============ 航天中心 HUD ============ -->
+<div id="ksc-ui" class="screen hidden transparent">
+  <div id="crosshair">+</div>
+  <div id="ksc-topbar">
+    <div class="res-chip" title="铁锭"><span class="res-ico ico-iron"></span><span id="res-iron">0</span></div>
+    <div class="res-chip" title="煤炭"><span class="res-ico ico-coal"></span><span id="res-coal">0</span></div>
+    <div class="res-chip" title="红石"><span class="res-ico ico-redstone"></span><span id="res-redstone">0</span></div>
+    <div class="res-chip" title="石头"><span class="res-ico ico-stone"></span><span id="res-stone">0</span></div>
+    <div class="res-chip sci" title="科学点数"><span class="res-ico ico-science"></span><span id="res-science">0</span></div>
+  </div>
+  <div id="ksc-quicknav">
+    <button class="mc-btn small" id="qn-mode">模式：生存</button>
+    <button class="mc-btn small" id="qn-vab">装配大楼</button>
+    <button class="mc-btn small" id="qn-launch">发射台</button>
+    <button class="mc-btn small" id="qn-menu">菜单</button>
+  </div>
+  <div id="interact-tip" class="hidden"></div>
+  <div id="hotbar"></div>
+  <div id="pickup-toasts"></div>
+  <div id="ksc-hint">点击画面锁定鼠标 · E 与建筑交互</div>
+</div>
+
+<!-- ============ 装配大楼 UI ============ -->
+<div id="vab-ui" class="screen hidden transparent">
+  <div id="vab-top">
+    <div class="vab-logo">装配大楼<span> VEHICLE ASSEMBLY</span></div>
+    <input id="rocket-name" maxlength="16" value="无畏方块一号">
+    <div id="vab-cost"></div>
+    <div class="vab-top-right">
+      <button class="ksp-btn green" id="vab-launch">🚀 发 射</button>
+      <button class="ksp-btn" id="vab-new">新建</button>
+      <button class="ksp-btn red" id="vab-exit">离开</button>
+    </div>
+  </div>
+  <div id="vab-left">
+    <div id="part-tabs"></div>
+    <div id="part-list"></div>
+    <div id="part-info" class="hidden"></div>
+  </div>
+  <div id="vab-right">
+    <div class="stage-title">分 级 序 列</div>
+    <div id="stage-list"></div>
+  </div>
+  <div id="vab-report">
+    <div class="rep-title">工程师报告</div>
+    <div id="vab-stats"></div>
+  </div>
+  <div id="vab-selected-tip" class="hidden">
+    <button class="ksp-btn small" id="sel-up">▲ 上移</button>
+    <button class="ksp-btn small" id="sel-down">▼ 下移</button>
+    <button class="ksp-btn small red" id="sel-del">✕ 删除</button>
+  </div>
+</div>
+
+<!-- ============ 飞行 UI ============ -->
+<div id="flight-ui" class="screen hidden transparent">
+  <div id="alt-tape">
+    <div class="alt-label">高度 ALTITUDE</div>
+    <div id="alt-digits">000000</div>
+    <div class="alt-unit">m</div>
+  </div>
+  <div id="met-box">
+    <div id="met-warp">▶</div>
+    <div id="met-time">T+ 00:00:00</div>
+    <div id="flight-status">发射前</div>
+  </div>
+  <div id="orbit-readout">
+    <div>远点 AP <span id="ro-ap">—</span></div>
+    <div>近点 PE <span id="ro-pe">—</span></div>
+    <div>速度 <span id="ro-vel">0 m/s</span></div>
+    <div>动压 <span id="ro-q">0</span></div>
+    <div>月表距离 <span id="ro-moon">—</span></div>
+  </div>
+  <div id="stage-stack"></div>
+  <div id="flight-res">
+    <div class="fres-row"><span>液体燃料</span><div class="fbar"><div id="fbar-fuel"></div></div></div>
+    <div class="fres-row"><span>固体燃料</span><div class="fbar"><div id="fbar-solid"></div></div></div>
+    <div class="fres-row"><span>电力</span><div class="fbar"><div id="fbar-elec"></div></div></div>
+  </div>
+  <div id="navball-wrap">
+    <div id="throttle-gauge"><div id="throttle-fill"></div><span>油门</span></div>
+    <canvas id="navball" width="220" height="220"></canvas>
+    <div id="gee-gauge"><div id="gee-fill"></div><span>G</span></div>
+    <div id="sas-light">SAS</div>
+    <div id="stage-btn" title="空格键分级">分级<br>▼</div>
+  </div>
+  <div id="flight-btns">
+    <button class="ksp-btn small" id="fl-map">地图 M</button>
+    <button class="ksp-btn small" id="fl-sci">🧪 实验</button>
+    <button class="ksp-btn small red" id="fl-abort">终止飞行</button>
+  </div>
+  <div id="map-labels" class="hidden"></div>
+  <div id="map-hint" class="hidden">3D 轨道地图 · 拖动旋转 · 滚轮缩放 · M 返回</div>
+  <div id="flight-toasts"></div>
+</div>
+
+<!-- ============ 报告 / 对话框 ============ -->
+<div id="dialog" class="screen hidden">
+  <div class="dialog-dim"></div>
+  <div class="mc-panel dialog-panel">
+    <h2 id="dlg-title">飞行报告</h2>
+    <div id="dlg-body"></div>
+    <div id="dlg-btns"></div>
+  </div>
+</div>
+
+<div id="loading" class="screen"><div class="loading-text">正在生成方块宇宙…</div><div class="loading-bar"><div id="loading-fill"></div></div></div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/vab.js"></script>
+<script src="js/flight.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

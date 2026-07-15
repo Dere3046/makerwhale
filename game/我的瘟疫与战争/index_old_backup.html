@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方块瘟疫与叛乱 - Block Plague & Rebellion</title>
+<style>
+@font-face{font-family:'Minecraft';src:local('Courier New')}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --mc-dirt:#8b6914;--mc-stone:#7f7f7f;--mc-grass:#5d8b3c;--mc-dark:#1a1a2e;
+  --mc-wood:#6b4226;--mc-iron:#a0a0a0;--mc-gold:#ffd700;--mc-red:#c0392b;
+  --mc-green:#27ae60;--mc-blue:#2980b9;--mc-black:#1e1e1e;--mc-white:#f0f0e0;
+  --plague-red:#e74c3c;--rebel-orange:#f39c12;--gov-blue:#3498db;
+  --bg-deep:#0d0d1a;--panel-bg:#1a1a30;--border:#3a3a5e;
+}
+body{
+  font-family:'Minecraft','Courier New',monospace;background:#0d0d1a;
+  color:#e0d8c0;overflow:hidden;height:100vh;width:100vw;
+  image-rendering:pixelated;-webkit-font-smoothing:none;user-select:none;
+}
+
+/* ===== 标题画面 ===== */
+#title-screen{
+  position:fixed;inset:0;background:#0d0d1a;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;
+}
+#title-screen .bg-canvas{position:absolute;inset:0;z-index:0}
+#title-screen .content{position:relative;z-index:1;text-align:center}
+.title-block{
+  background:linear-gradient(180deg,#7aaf4a 0%,#5d8b3c 30%,#4a7030 70%,#3a5824 100%);
+  border:6px solid #4a7030;
+  box-shadow:inset -6px -6px 0 #2a4018,inset 6px 6px 0 #90c860,0 12px 0 #2a4018;
+  padding:28px 50px;margin-bottom:10px;
+}
+.title-block h1{font-size:38px;color:#fff;text-shadow:4px 4px 0 #2a4018;letter-spacing:5px;line-height:1.3}
+.title-block h1 .sub{font-size:16px;display:block;color:#ffd700;text-shadow:2px 2px 0 #6b4200;margin-top:4px}
+.title-block p{color:#d0e8b0;margin-top:10px;font-size:13px;letter-spacing:1px}
+
+/* MC按钮 */
+.mc-btn,.evo-btn,.init-btn{
+  position:relative;
+  background:linear-gradient(180deg,#a8a8a8 0%,#808080 40%,#6a6a6a 60%,#585858 100%);
+  border:3px solid #404040;color:#fff;font-family:inherit;font-size:13px;
+  padding:9px 20px;margin:5px;cursor:pointer;text-shadow:2px 2px 0 #303030;
+  letter-spacing:2px;text-align:center;
+  box-shadow:inset -2px -2px 0 #484848,inset 2px 2px 0 #c8c8c8,0 5px 0 #383838;
+  transition:all .08s;
+}
+.mc-btn:hover,.evo-btn:hover,.init-btn:hover{
+  background:linear-gradient(180deg,#c0c0c0 0%,#979797 40%,#808080 60%,#6e6e6e 100%);
+  transform:translateY(-2px);
+  box-shadow:inset -2px -2px 0 #585858,inset 2px 2px 0 #d8d8d8,0 7px 0 #383838;
+}
+.mc-btn:active,.evo-btn:active,.init-btn:active{
+  transform:translateY(3px);
+  box-shadow:inset -2px -2px 0 #585858,inset 2px 2px 0 #d8d8d8,0 2px 0 #383838;
+}
+.mc-btn.small{font-size:10px;padding:5px 12px;box-shadow:inset -1px -1px 0 #484848,inset 1px 1px 0 #c8c8c8,0 3px 0 #383838}
+.mc-btn.red{background:linear-gradient(180deg,#e74c3c 0%,#b8312f 40%,#96281e 60%,#7a1f18 100%);border-color:#601010;text-shadow:2px 2px 0 #401010;box-shadow:inset -2px -2px 0 #601010,inset 2px 2px 0 #f06060,0 5px 0 #501010}
+.mc-btn.green{background:linear-gradient(180deg,#2ecc71 0%,#27ae60 40%,#1e8449 60%,#196f3d 100%);border-color:#145a2e;text-shadow:2px 2px 0 #0a2a10;box-shadow:inset -2px -2px 0 #0e3e1e,inset 2px 2px 0 #60e898,0 5px 0 #104020}
+.mc-btn.gold{background:linear-gradient(180deg,#f1c40f 0%,#d4a017 40%,#b8860b 60%,#8b6914 100%);border-color:#5a4000;color:#3a2000;text-shadow:1px 1px 0 #ffd700;box-shadow:inset -2px -2px 0 #5a4000,inset 2px 2px 0 #ffe04a,0 5px 0 #4a3000}
+.mc-btn:disabled,.evo-btn:disabled,.init-btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
+
+/* 难度选择 */
+.diff-btn{font-size:12px;padding:8px 18px;margin:4px 8px;min-width:100px}
+.diff-btn.easy{background:linear-gradient(180deg,#5d8b3c 0%,#4a7030 50%,#3a5824 100%);border-color:#2a4018}
+.diff-btn.normal{background:linear-gradient(180deg,#d4a017 0%,#b8860b 50%,#8b6914 100%);border-color:#5a4000}
+.diff-btn.hard{background:linear-gradient(180deg,#e74c3c 0%,#c0392b 50%,#96281e 100%);border-color:#601010}
+
+/* ===== 游戏主界面 ===== */
+#game-screen{display:none;position:fixed;inset:0;flex-direction:column}
+
+/* 顶部栏 */
+#top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:5px 10px;background:linear-gradient(180deg,#1a1a2e,#12122a);
+  border-bottom:3px solid #3a3a5a;z-index:100;gap:8px;
+}
+#top-bar .game-title{font-weight:bold;color:#ffd700;font-size:14px;letter-spacing:2px;white-space:nowrap}
+.res{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.res-item{
+  display:flex;align-items:center;gap:5px;
+  background:#0d0d1a;border:2px solid #2a2a4a;
+  padding:3px 8px;white-space:nowrap;
+  box-shadow:inset -2px -2px 0 #050510,inset 2px 2px 0 #1a1a3a;
+}
+.res-item .icon{font-size:16px;width:22px;text-align:center}
+.res-item .val{font-size:16px;font-weight:bold}
+.res-item .val.dna{color:#4ef04e}.res-item .val.fund{color:#ffd700}.res-item .val.rep{color:#5dade2}.res-item .val.tick{color:#c0c0d0;font-size:10px}
+.res-item .lbl{font-size:8px;color:#8080a0}
+
+#speed-controls{display:flex;gap:3px}
+.speed-btn{
+  width:30px;height:30px;font-size:12px;font-family:inherit;
+  background:#202040;border:2px solid #3a3a5a;color:#c0c0d0;cursor:pointer;
+  box-shadow:inset -1px -1px 0 #101030,inset 1px 1px 0 #303050;
+}
+.speed-btn.active,.speed-btn:hover{background:#4a4a7a;border-color:#5dade2;color:#fff}
+
+/* 主区域布局 */
+#main-area{display:flex;flex:1;overflow:hidden}
+#left-panel,#right-panel{
+  width:250px;min-width:220px;
+  background:linear-gradient(180deg,#15152a,#0d0d1a);
+  border-right:3px solid #2a2a4a;overflow-y:auto;overflow-x:hidden;z-index:50;
+}
+#right-panel{border-right:none;border-left:3px solid #2a2a4a}
+#map-container{flex:1;position:relative;background:#0a0a16;overflow:hidden}
+#map-canvas{width:100%;height:100%;display:block}
+
+/* 面板标题 */
+.panel-title{
+  font-size:12px;font-weight:bold;color:#ffd700;text-align:center;
+  padding:7px;background:#1a1a2e;border-bottom:2px solid #3a3a5a;
+  letter-spacing:2px;margin-bottom:4px;
+  box-shadow:inset -2px -2px 0 #0d0d1e,inset 2px 2px 0 #25254a;
+}
+
+/*  进化树 / 行动类别 */
+.evo-category,.init-category{
+  margin:0 3px 5px;
+  background:#0d0d1a;border:2px solid #2a2a4a;
+  box-shadow:inset -2px -2px 0 #050510,inset 2px 2px 0 #1a1a3a;
+}
+.cat-header{
+  display:flex;align-items:center;gap:6px;padding:6px 8px;
+  background:#1a1a2e;border-bottom:2px solid #2a2a4a;
+  cursor:pointer;font-size:11px;color:#d0d0e0;
+}
+.cat-header .cat-icon{font-size:16px;width:24px;text-align:center}
+.cat-header .cat-name{flex:1;font-weight:bold;letter-spacing:1px}
+.cat-header .cat-count{font-size:9px;color:#8080a0}
+.cat-items{padding:2px}
+.evo-item,.init-item{
+  display:flex;align-items:center;gap:5px;padding:5px 6px;margin:1px 0;
+  background:#15152a;border:2px solid #252545;cursor:pointer;
+  font-size:10px;transition:all .1s;
+  box-shadow:inset 1px 1px 0 #20204a,inset -1px -1px 0 #080818;
+}
+.evo-item:hover,.init-item:hover{background:#202050;border-color:#4fb4e0}
+.evo-item.owned,.init-item.owned{background:#0a2a0a;border-color:#2ecc71;box-shadow:inset 1px 1px 0 #104010,inset -1px -1px 0 #051005}
+.evo-item.locked,.init-item.locked{opacity:.35;cursor:not-allowed}
+.item-icon{width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:14px;background:#202048;border:2px solid #3a3a68}
+.item-cost{font-size:9px;color:#ffd700;font-weight:bold;min-width:35px;text-align:right}
+.item-name{flex:1;line-height:1.4;min-width:0}
+.item-name small{display:block;font-size:8px;color:#8080b0}
+
+/* 底部栏 */
+#bottom-bar{
+  display:flex;align-items:center;padding:4px 8px;
+  background:linear-gradient(0deg,#15152a,#1e1e32);
+  border-top:3px solid #2a2a4a;z-index:100;gap:6px;flex-wrap:wrap;
+}
+#hotbar{display:flex;gap:3px;flex:1;justify-content:center;min-width:200px}
+.hotbar-slot{
+  width:42px;height:42px;background:#0d0d1a;border:2px solid #3a3a5a;
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  cursor:pointer;position:relative;
+  box-shadow:inset -2px -2px 0 #050510,inset 2px 2px 0 #1a1a3a;
+  transition:border-color .15s;
+}
+.hotbar-slot.active{
+  border-color:#fff;
+  box-shadow:inset -2px -2px 0 #050510,inset 2px 2px 0 #3a3a5a,0 0 10px rgba(255,255,255,.3);
+}
+.hotbar-slot .slot-num{position:absolute;top:0;left:3px;font-size:8px;color:#8080a0}
+.hotbar-slot .slot-tooltip{
+  display:none;position:absolute;bottom:110%;left:50%;transform:translateX(-50%);
+  background:#1a1a2e;border:1px solid #ffd700;padding:2px 8px;font-size:9px;
+  color:#ffd700;white-space:nowrap;pointer-events:none;
+}
+.hotbar-slot:hover .slot-tooltip{display:block}
+
+/* 区域信息 */
+#zone-detail{
+  display:flex;align-items:center;gap:10px;padding:3px 10px;
+  background:#0d0d1a;border:2px solid #2a2a4a;min-width:300px;font-size:10px;
+  box-shadow:inset -2px -2px 0 #050510,inset 2px 2px 0 #1a1a3a;flex-wrap:wrap;
+}
+.zd-name{font-weight:bold;font-size:13px;color:#ffd700;letter-spacing:1px}
+.zd-stat{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.zd-bar-bg{width:55px;height:7px;background:#050510;border:1px solid #252545;overflow:hidden}
+.zd-bar-fill{height:100%;transition:width .4s}
+.zd-bar-fill.infect{background:linear-gradient(90deg,#c0392b,#e74c3c)}
+.zd-bar-fill.stable{background:linear-gradient(90deg,#1e8449,#2ecc71)}
+.zd-bar-fill.rebel{background:linear-gradient(90deg,#d4a017,#f39c12)}
+
+/* 弹窗 */
+.popup-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+  z-index:500;align-items:center;justify-content:center;
+}
+.popup-overlay.show{display:flex}
+.popup-box{
+  background:linear-gradient(180deg,#1e1e32,#15152a);
+  border:4px solid #3a3a5a;padding:16px 20px;
+  max-width:650px;max-height:80vh;overflow-y:auto;min-width:350px;
+  box-shadow:inset -4px -4px 0 #0d0d1e,inset 4px 4px 0 #25254a,0 0 40px rgba(0,0,0,.7);
+}
+.popup-box h2{color:#ffd700;text-align:center;font-size:18px;margin-bottom:10px;letter-spacing:2px;text-shadow:2px 2px 0 #2a1a00}
+.popup-box .close-btn{
+  float:right;font-size:20px;cursor:pointer;color:#e74c3c;
+  background:none;border:none;font-family:inherit;
+  width:30px;height:30px;line-height:30px;text-align:center;
+}
+.popup-box .close-btn:hover{color:#ff6b6b}
+
+/* 通知 */
+#notifications{
+  position:fixed;top:56px;right:8px;z-index:300;
+  display:flex;flex-direction:column;gap:4px;pointer-events:none;
+}
+.notification{
+  background:#15152a;border:2px solid #252545;padding:6px 12px;
+  font-size:10px;color:#c0c0d0;animation:slideIn .3s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:inset -2px -2px 0 #080818,inset 2px 2px 0 #1e1e3e;max-width:280px;
+  pointer-events:auto;
+}
+.notification.warn{border-color:#f39c12;color:#f0c040}
+.notification.danger{border-color:#e74c3c;color:#f06060}
+.notification.success{border-color:#2ecc71;color:#4ef04e}
+@keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* 悬浮提示 */
+#tooltip{
+  position:fixed;pointer-events:none;background:#0d0d1a;
+  border:2px solid #ffd700;padding:6px 10px;font-size:9px;
+  color:#e0d8c0;z-index:999;display:none;max-width:200px;
+  box-shadow:0 4px 15px rgba(0,0,0,.8);line-height:1.5;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar{width:7px}
+::-webkit-scrollbar-track{background:#0d0d1a}
+::-webkit-scrollbar-thumb{background:#2a2a4a;border:1px solid #3a3a5a}
+::-webkit-scrollbar-thumb:hover{background:#3a3a5a}
+
+/* 粒子层 */
+#particle-layer{position:fixed;inset:0;pointer-events:none;z-index:200}
+.particle{
+  position:absolute;font-size:12px;pointer-events:none;
+  animation:particleUp .8s ease-out forwards;
+}
+@keyframes particleUp{
+  0%{opacity:1;transform:translateY(0) scale(1)}
+  100%{opacity:0;transform:translateY(-40px) scale(.5)}
+}
+
+@media(max-width:900px){
+  #left-panel,#right-panel{width:200px;min-width:180px}
+  .zd-stat span{display:none}
+}
+@media(max-width:700px){
+  #left-panel,#right-panel{display:none}
+  #map-container{flex:1}
+}
+</style>
+</head>
+<body>
+
+<!-- 标题画面 -->
+<div id="title-screen">
+  <canvas class="bg-canvas" id="title-bg"></canvas>
+  <div class="content">
+    <div class="title-block">
+      <h1>方块瘟疫与叛乱<span class="sub">BLOCK PLAGUE & REBELLION</span></h1>
+      <p>▮ Minecraft画风 ✕ 瘟疫公司 ✕ 反叛公司 ▮</p>
+    </div>
+    <div style="margin:8px 0">
+      <p style="color:#c0d0c0;font-size:11px;margin-bottom:8px;letter-spacing:1px">▼ 选择难度 ▼</p>
+      <button class="mc-btn diff-btn easy" onclick="startGame('easy')">🟢 简单</button>
+      <button class="mc-btn diff-btn normal" onclick="startGame('normal')">🟡 普通</button>
+      <button class="mc-btn diff-btn hard" onclick="startGame('hard')">🔴 困难</button>
+    </div>
+    <div style="margin-top:15px;color:#707090;font-size:10px;text-align:center;line-height:2.2">
+      ⬡瘟疫传播 ⬡ ⬡基因进化 ⬡ ⬡叛乱扩散 ⬡ ⬡区域控制 ⬡<br>
+      ⬡疫苗竞赛 ⬡ ⬡随机事件 ⬡ ⬡全球策略 ⬡<br>
+      <span style="color:#ffd700">穿梭方块世界 · 支配一切</span>
+    </div>
+  </div>
+</div>
+
+<!-- 游戏主界面 -->
+<div id="game-screen">
+  <div id="top-bar">
+    <span class="game-title">▮ 方块瘟疫与叛乱</span>
+    <div class="res">
+      <div class="res-item"><span class="icon">🦠</span><span class="val dna" id="dna-val">0</span><span class="lbl">DNA</span></div>
+      <div class="res-item"><span class="icon">💰</span><span class="val fund" id="fund-val">0</span><span class="lbl">资金</span></div>
+      <div class="res-item"><span class="icon">⭐</span><span class="val rep" id="rep-val">100</span><span class="lbl">声望</span></div>
+      <div class="res-item"><span class="icon">💊</span><span class="val rep" id="cure-val">0%</span><span class="lbl">解药</span></div>
+      <div class="res-item"><span class="val tick" id="tick-val">T0</span></div>
+    </div>
+    <div id="speed-controls">
+      <button class="speed-btn" onclick="setSpeed(0)" title="暂停">⏸</button>
+      <button class="speed-btn" onclick="setSpeed(1)" title="1x">▶</button>
+      <button class="speed-btn active" onclick="setSpeed(2)" title="2x">⏩</button>
+      <button class="speed-btn" onclick="setSpeed(3)" title="4x">⏭</button>
+    </div>
+  </div>
+
+  <div id="main-area">
+    <div id="left-panel">
+      <div class="panel-title">🦠 瘟疫进化</div>
+      <div id="plague-tree"></div>
+    </div>
+    <div id="map-container">
+      <canvas id="map-canvas"></canvas>
+    </div>
+    <div id="right-panel">
+      <div class="panel-title">⚔️ 叛乱行动</div>
+      <div id="rebel-initiatives"></div>
+    </div>
+  </div>
+
+  <div id="bottom-bar">
+    <div id="hotbar">
+      <div class="hotbar-slot active" data-tool="select"><span class="slot-num">1</span>🖱<span class="slot-tooltip">选择区域</span></div>
+      <div class="hotbar-slot" data-tool="infect"><span class="slot-num">2</span>🦠<span class="slot-tooltip">主动感染[5DNA]</span></div>
+      <div class="hotbar-slot" data-tool="insurgent"><span class="slot-num">3</span>⚔️<span class="slot-tooltip">煽动叛乱[8💰]</span></div>
+      <div class="hotbar-slot" data-tool="fund"><span class="slot-num">4</span>📦<span class="slot-tooltip">投入资源[10💰]</span></div>
+      <div class="hotbar-slot" data-tool="info"><span class="slot-num">5</span>📋<span class="slot-tooltip">区域详情</span></div>
+    </div>
+    <div id="zone-detail">
+      <span class="zd-name">-- 点击选择区域 --</span>
+      <div class="zd-stat"><span>感染:</span><div class="zd-bar-bg"><div class="zd-bar-fill infect" style="width:0%"></div></div><span style="font-size:9px" class="zd-infect-val">0%</span></div>
+      <div class="zd-stat"><span>稳定:</span><div class="zd-bar-bg"><div class="zd-bar-fill stable" style="width:60%"></div></div><span style="font-size:9px" class="zd-stable-val">60%</span></div>
+      <div class="zd-stat"><span>叛军:</span><div class="zd-bar-bg"><div class="zd-bar-fill rebel" style="width:0%"></div></div><span style="font-size:9px" class="zd-rebel-val">0%</span></div>
+      <span style="font-size:9px;color:#8080a0;white-space:nowrap" class="zd-pop">人口: --</span>
+    </div>
+    <div style="display:flex;gap:3px;margin-left:4px">
+      <button class="mc-btn small" onclick="openStats()" title="统计">📊</button>
+      <button class="mc-btn small" onclick="showHelp()" title="帮助">❓</button>
+      <button class="mc-btn small red" onclick="quitGame()" title="退出">✕</button>
+    </div>
+  </div>
+</div>
+
+<div id="particle-layer"></div>
+<div id="notifications"></div>
+<div id="tooltip"></div>
+
+<!-- 统计 -->
+<div class="popup-overlay" id="stats-popup">
+  <div class="popup-box"><button class="close-btn" onclick="closePopup('stats-popup')">✕</button>
+    <h2>📊 全球统计</h2><div id="stats-content"></div>
+  </div>
+</div>
+
+<!-- 帮助 -->
+<div class="popup-overlay" id="help-popup">
+  <div class="popup-box"><button class="close-btn" onclick="closePopup('help-popup')">✕</button>
+    <h2>❓ 游戏说明</h2>
+    <div style="font-size:11px;line-height:2;color:#d0d0e0">
+      <p style="color:#ffd700;font-size:13px">🎮 双线操作：同时操控瘟疫扩散与叛乱活动</p>
+      <hr style="border-color:#2a2a4a">
+      <p>🦠 <b>瘟疫系统：</b>通过感染获得DNA → 进化传播/症状/能力</p>
+      <p>　感染率越高DNA收益越大 · 致命性过高会加速解药研发</p>
+      <hr style="border-color:#2a2a4a">
+      <p>⚔️ <b>叛乱系统：</b>通过控制区获得资金 → 执行民生/军事/政治行动</p>
+      <p>　叛军控制区越多资金越多 · 稳定度低时叛军力量增强</p>
+      <hr style="border-color:#2a2a4a">
+      <p>🗺️ <b>操作：</b>点击地图选区域 | 键盘1-5切换工具 | 空格暂停</p>
+      <p>　[1]选择 [2]主动感染 [3]煽动叛乱 [4]秘密资助 [5]查看详情</p>
+      <p>💰每轮自动获得DNA(感染)和资金(叛军控制区)</p>
+      <p style="color:#4ef04e">🏆 胜利：感染全体人口或叛军控制所有区域</p>
+      <p style="color:#e74c3c">💀 失败：解药研发完成或声望归零</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  音效管理器 (Web Audio API - 程序化生成MC风格音效)
+// ============================================================
+class SoundManager {
+  constructor(){this.ctx=null;this.enabled=true;this.muted=false;this.init()}
+  init(){try{this.ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){this.enabled=false}}
+  play(type,vol=0.1){
+    if(!this.enabled||this.muted||!this.ctx)return;
+    try{
+      if(this.ctx.state==='suspended')this.ctx.resume();
+      const t=this.ctx.currentTime,g=this.ctx.createGain();
+      g.connect(this.ctx.destination);g.gain.setValueAtTime(vol,t);
+      switch(type){
+        // MC风格点击音
+        case 'click':{const o=this.ctx.createOscillator();o.connect(g);o.type='square';o.frequency.setValueAtTime(880,t);o.frequency.exponentialRampToValueAtTime(220,t+.07);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.start(t);o.stop(t+.1);break}
+        // 进化成功
+        case 'evolve':{for(let i=0;i<3;i++){const o=this.ctx.createOscillator();o.connect(g);o.type='square';const f=[523,659,784][i];o.frequency.setValueAtTime(f,t+i*.1);g.gain.setValueAtTime(.08,t+i*.1);g.gain.exponentialRampToValueAtTime(.001,t+i*.1+.12);o.start(t+i*.1);o.stop(t+i*.1+.15);}break}
+        // 瘟疫扩散
+        case 'spread':{const o=this.ctx.createOscillator();o.connect(g);o.type='sawtooth';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(60,t+.4);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.start(t);o.stop(t+.5);break}
+        // 战斗
+        case 'combat':{for(let i=0;i<3;i++){const o=this.ctx.createOscillator();o.connect(g);o.type='square';o.frequency.setValueAtTime(120+Math.random()*40,t+i*.06);g.gain.setValueAtTime(.07,t+i*.06);g.gain.exponentialRampToValueAtTime(.001,t+i*.06+.08);o.start(t+i*.06);o.stop(t+i*.06+.1);}break}
+        // 警报
+        case 'alert':{for(let i=0;i<2;i++){const o=this.ctx.createOscillator();o.connect(g);o.type='triangle';o.frequency.setValueAtTime(600,t+i*.15);o.frequency.setValueAtTime(800,t+i*.15+.07);g.gain.setValueAtTime(.1,t+i*.15);g.gain.exponentialRampToValueAtTime(.001,t+i*.15+.18);o.start(t+i*.15);o.stop(t+i*.15+.22);}break}
+        // 胜利
+        case 'victory':{const notes=[523,659,784,1047,1319];notes.forEach((f,i)=>{const o=this.ctx.createOscillator();o.connect(g);o.type='square';o.frequency.setValueAtTime(f,t+i*.15);g.gain.setValueAtTime(.08,t+i*.15);g.gain.exponentialRampToValueAtTime(.001,t+i*.15+.18);o.start(t+i*.15);o.stop(t+i*.15+.2);});break}
+        // 失败
+        case 'defeat':{const notes=[400,350,300,200];notes.forEach((f,i)=>{const o=this.ctx.createOscillator();o.connect(g);o.type='sawtooth';o.frequency.setValueAtTime(f,t+i*.2);g.gain.setValueAtTime(.08,t+i*.2);g.gain.exponentialRampToValueAtTime(.001,t+i*.2+.25);o.start(t+i*.2);o.stop(t+i*.2+.3);});break}
+        // 随机事件
+        case 'event':{const o=this.ctx.createOscillator();o.connect(g);o.type='triangle';o.frequency.setValueAtTime(400,t);o.frequency.exponentialRampToValueAtTime(200,t+.3);o.frequency.exponentialRampToValueAtTime(600,t+.5);g.gain.setValueAtTime(.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.start(t);o.stop(t+.65);break}
+        // 资金
+        case 'money':{const o=this.ctx.createOscillator();o.connect(g);o.type='square';o.frequency.setValueAtTime(1200,t);o.frequency.setValueAtTime(1400,t+.05);o.frequency.setValueAtTime(1600,t+.1);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.2);break}
+      }
+    }catch(e){}
+  }
+}
+const sfx=new SoundManager();
+
+// ============================================================
+//  游戏数据
+// ============================================================
+const BIOMES={
+  plains:{name:'平原',color:'#7ec850',top:'#8ed860',dark:'#5d9e30',icon:'🌾',pop:500,infra:50,tags:['temperate']},
+  forest:{name:'森林',color:'#3d7c2f',top:'#4d9c3f',dark:'#2a5a1f',icon:'🌲',pop:350,infra:30,tags:['humid','temperate']},
+  desert:{name:'沙漠',color:'#e8d170',top:'#f8e180',dark:'#b8a140',icon:'🏜️',pop:200,infra:20,tags:['hot','dry']},
+  tundra:{name:'冻原',color:'#d8e8f8',top:'#e8f8ff',dark:'#a8b8c8',icon:'❄️',pop:150,infra:15,tags:['cold']},
+  jungle:{name:'丛林',color:'#2d7a1f',top:'#3d9a2f',dark:'#1d5a0f',icon:'🌴',pop:400,infra:25,tags:['hot','humid']},
+  swamp:{name:'沼泽',color:'#5a7a3a',top:'#6a8a4a',dark:'#3a5a1a',icon:'🪵',pop:250,infra:18,tags:['humid','wet']},
+  mountain:{name:'山地',color:'#8a8a7a',top:'#9a9a8a',dark:'#6a6a5a',icon:'⛰️',pop:180,infra:12,tags:['cold','isolated']},
+  village:{name:'村庄',color:'#c8a878',top:'#d8b888',dark:'#a88858',icon:'🏘️',pop:600,infra:65,tags:['urban','temperate']},
+  nether:{name:'下界',color:'#8b3a3a',top:'#9b4a4a',dark:'#6b1a1a',icon:'🔥',pop:100,infra:8,tags:['hot','isolated']},
+  end:{name:'末地',color:'#e0d8c8',top:'#f0e8d8',dark:'#b0a898',icon:'🌑',pop:80,infra:5,tags:['isolated','cold']},
+};
+
+const ZONE_LAYOUT=[
+  ['tundra','mountain','plains','forest','village'],
+  ['mountain','plains','forest','swamp','jungle'],
+  ['plains','village','plains','forest','mountain'],
+  ['desert','swamp','jungle','plains','village'],
+  ['desert','desert','mountain','nether','end'],
+];
+const ZONE_NAMES=[
+  ['北境冰原','石峰要塞','希望平原','幽暗森林','主城村庄'],
+  ['雪山哨站','金色麦田','密林深处','毒沼湿地','翡翠丛林'],
+  ['草原驿站','中央城镇','十字路口','荆棘林地','断崖山脉'],
+  ['炽沙废土','暗影沼泽','热带密林','东部牧场','边疆村落'],
+  ['龙骨沙漠','黑石峡谷','火山山脉','下界要塞','末影浮岛'],
+];
+
+const PLAGUE_TREE={
+  transmission:[
+    {id:'air',name:'空气传播',icon:'💨',cost:5,desc:'病原体通过空气流动在区域间传播',effect:'spreadAir',tier:1,prereq:[]},
+    {id:'water',name:'水源传播',icon:'💧',cost:8,desc:'污染河流与水源加速传播',effect:'spreadWater',tier:1,prereq:[]},
+    {id:'blood',name:'血液传播',icon:'🩸',cost:12,desc:'生物接触和伤口传播',effect:'spreadBlood',tier:2,prereq:['air']},
+    {id:'insect',name:'虫媒传播',icon:'🐜',cost:15,desc:'蚊虫叮咬携带病原体',effect:'spreadInsect',tier:2,prereq:['water']},
+    {id:'livestock',name:'牲畜传播',icon:'🐄',cost:18,desc:'驯养动物成为移动传染源',effect:'spreadLivestock',tier:3,prereq:['blood','insect']},
+    {id:'extreme',name:'极端传播',icon:'🌍',cost:28,desc:'全环境适应性极强传播',effect:'spreadExtreme',tier:4,prereq:['livestock']},
+  ],
+  symptoms:[
+    {id:'cough',name:'咳嗽',icon:'😤',cost:3,desc:'轻微咳嗽 传染性+3',effect:'symptomCough',tier:1,prereq:[]},
+    {id:'fever',name:'发热',icon:'🤒',cost:5,desc:'高烧不退 严重性+4',effect:'symptomFever',tier:1,prereq:[]},
+    {id:'rash',name:'皮疹',icon:'🟥',cost:7,desc:'皮肤溃烂 可见度+10',effect:'symptomRash',tier:2,prereq:['cough']},
+    {id:'nausea',name:'呕吐',icon:'🤢',cost:9,desc:'持续呕吐 严重性+6',effect:'symptomNausea',tier:2,prereq:['fever']},
+    {id:'pneumonia',name:'肺炎',icon:'🫁',cost:14,desc:'重症肺炎 致命性+5',effect:'symptomPneumonia',tier:3,prereq:['cough','fever']},
+    {id:'necrosis',name:'坏死',icon:'💀',cost:20,desc:'组织坏死 致命性+10',effect:'symptomNecrosis',tier:4,prereq:['pneumonia','rash']},
+    {id:'haemorrhage',name:'大出血',icon:'🩸',cost:26,desc:'内出血致命性+15',effect:'symptomHaemorrhage',tier:5,prereq:['necrosis']},
+    {id:'totalFailure',name:'器官衰竭',icon:'☠️',cost:38,desc:'全身器官衰竭 致命性+25',effect:'symptomTotalFailure',tier:6,prereq:['haemorrhage']},
+  ],
+  abilities:[
+    {id:'coldResist',name:'抗寒适应',icon:'❄️',cost:7,desc:'寒带传播效率+30%',effect:'abilityColdResist',tier:1,prereq:[]},
+    {id:'heatResist',name:'抗热适应',icon:'🔥',cost:7,desc:'热带传播效率+30%',effect:'abilityHeatResist',tier:1,prereq:[]},
+    {id:'drugResist1',name:'耐药性I',icon:'💊',cost:10,desc:'降低解药研发速度',effect:'abilityDrugResist1',tier:2,prereq:[]},
+    {id:'drugResist2',name:'耐药性II',icon:'💉',cost:20,desc:'大幅降低解药效果',effect:'abilityDrugResist2',tier:3,prereq:['drugResist1']},
+    {id:'stealth',name:'隐匿潜伏',icon:'👻',cost:9,desc:'降低被发现概率',effect:'abilityStealth',tier:2,prereq:[]},
+    {id:'mutation',name:'基因突变',icon:'🧬',cost:18,desc:'随机提升各项属性',effect:'abilityMutation',tier:3,prereq:['stealth']},
+  ],
+};
+
+const REBEL_INITIATIVES={
+  civilian:[
+    {id:'civ_dev',name:'民生建设',icon:'🏗️',cost:8,desc:'基建改善 民意+3',effect:'civDevelopment',tier:1},
+    {id:'civ_edu',name:'扫盲教育',icon:'📚',cost:6,desc:'普及教育 民意+2',effect:'civEducation',tier:1},
+    {id:'civ_health',name:'医疗站',icon:'🏥',cost:12,desc:'战地医疗 民意+4',effect:'civHealthcare',tier:2},
+    {id:'civ_jobs',name:'就业工程',icon:'👷',cost:10,desc:'招兵买马 民意+5',effect:'civJobs',tier:2},
+    {id:'civ_aid',name:'物资援助',icon:'📦',cost:18,desc:'大规模援助 民意+8',effect:'civAid',tier:3},
+    {id:'civ_reform',name:'土地改革',icon:'📜',cost:25,desc:'重新分配 民意+10 稳定-10',effect:'civReform',tier:4},
+  ],
+  military:[
+    {id:'mil_train',name:'训练营地',icon:'🎯',cost:10,desc:'基础训练 战力+3',effect:'milTraining',tier:1},
+    {id:'mil_weapon',name:'武器补给',icon:'🔫',cost:15,desc:'装备升级 战力+5',effect:'milWeapon',tier:1},
+    {id:'mil_intel',name:'情报网络',icon:'🔍',cost:12,desc:'侦察渗透 战力+4',effect:'milIntel',tier:2},
+    {id:'mil_ambush',name:'游击战术',icon:'💣',cost:20,desc:'伏击训练 战力+7',effect:'milAmbush',tier:3},
+    {id:'mil_armor',name:'护甲工坊',icon:'🛡️',cost:26,desc:'自制护甲 战力+8',effect:'milArmor',tier:4},
+    {id:'mil_siege',name:'攻城战术',icon:'🏰',cost:35,desc:'围城攻坚 战力+12',effect:'milSiege',tier:5},
+  ],
+  government:[
+    {id:'gov_prop',name:'宣传渗透',icon:'📢',cost:7,desc:'散布不满 稳定-5',effect:'govPropaganda',tier:1},
+    {id:'gov_corrupt',name:'腐败侵蚀',icon:'🕸️',cost:9,desc:'收买官员 稳定-8',effect:'govCorruption',tier:1},
+    {id:'gov_ally',name:'外部支援',icon:'🤝',cost:14,desc:'外援到达 战力+3 稳定-4',effect:'govAlly',tier:2},
+    {id:'gov_sanction',name:'经济封锁',icon:'🚫',cost:18,desc:'国际制裁 稳定-12',effect:'govSanction',tier:3},
+    {id:'gov_revolt',name:'全面起义',icon:'⚔️',cost:25,desc:'武装夺取 战力+10 稳定-10',effect:'govRevolt',tier:4},
+    {id:'gov_collapse',name:'政权瓦解',icon:'💥',cost:40,desc:'终极一击 稳定-20 战力+15',effect:'govCollapse',tier:5},
+  ],
+};
+
+// 随机事件
+const RANDOM_EVENTS=[
+  {id:'outbreak',name:'大规模爆发',desc:'某个已感染区域突然爆发大规模感染',check:g=>g.getGlobalInfected()>50,effect:g=>{const zs=g.zones.filter(z=>z.hasPlague&&z.population>0);if(zs.length){const z=zs[Math.floor(Math.random()*zs.length)];z.infected+=Math.floor(z.population*0.3);g.addDNA(5);notify(`🚨 ${z.name}爆发大规模感染！`,'danger');sfx.play('event');}}},
+  {id:'cure_break',name:'解药突破',desc:'政府宣布解药研发取得重大突破',check:g=>g.cureProgress>30,effect:g=>{g.cureProgress+=5;notify('💊 政府解药研发突破！解药进度+5%','warn');sfx.play('alert');}},
+  {id:'military_sweep',name:'军事扫荡',desc:'政府军在某个叛军控制区进行扫荡',check:g=>g.getRebelControlledZones().length>0,effect:g=>{const zs=g.getRebelControlledZones();if(zs.length){const z=zs[Math.floor(Math.random()*zs.length)];z.insurgentStrength=Math.max(0,z.insurgentStrength-15);z.rebelControl=Math.max(0,z.rebelControl-10);z.militaryPresence+=5;notify(`🪖 政府军扫荡了${z.name}！`,'warn');sfx.play('combat');}}},
+  {id:'defection',name:'官员叛逃',desc:'某区域政府官员叛逃加入叛乱方',check:g=>g.getStableZones().length>5,effect:g=>{const zs=g.getStableZones();if(zs.length){const z=zs[Math.floor(Math.random()*zs.length)];z.stability-=15;z.hasRebels=true;z.insurgentStrength+=10;z.rebelControl+=15;g.addFunds(5);notify(`🔄 ${z.name}官员叛逃加入叛军！`,'success');sfx.play('money');}}},
+  {id:'quarantine',name:'区域隔离',desc:'政府宣布对感染严重的区域实施隔离',check:g=>g.getGlobalInfected()>200,effect:g=>{const zs=g.zones.filter(z=>z.infected/z.population>0.5);if(zs.length){const z=zs[Math.floor(Math.random()*zs.length)];z.stability-=10;z.infected=Math.floor(z.infected*0.8);g.plagueStats.visibility+=5;notify(`🔒 ${z.name}被政府隔离！传播受阻`,'warn');sfx.play('alert');}}},
+  {id:'refugee',name:'难民潮',desc:'大量难民从感染区逃往未感染区',check:g=>g.getGlobalDead()>50,effect:g=>{const infected=g.zones.filter(z=>z.hasPlague);const clean=g.zones.filter(z=>!z.hasPlague&&z.population>0);if(infected.length&&clean.length){const src=infected[Math.floor(Math.random()*infected.length)];const dst=clean[Math.floor(Math.random()*clean.length)];dst.hasPlague=true;dst.infected+=Math.floor(Math.random()*10)+5;dst.population+=20;src.population=Math.max(0,src.population-20);src.stability-=5;notify(`🏃 难民从${src.name}逃往${dst.name}，带来了瘟疫！`,'warn');sfx.play('spread');}}},
+  {id:'strike',name:'工人罢工',desc:'某区域工人因不满爆发罢工',check:g=>g.zones.some(z=>z.stability<40),effect:g=>{const zs=g.zones.filter(z=>z.stability<40&&z.stability>0);if(zs.length){const z=zs[Math.floor(Math.random()*zs.length)];z.stability-=10;z.rebelControl+=5;g.rebelStats.govStability-=3;notify(`👊 ${z.name}工人罢工！稳定度下降`,'warn');sfx.play('event');}}},
+  {id:'aid_shipment',name:'国际援助',desc:'国际社会向政府提供大批医疗物资',check:g=>g.cureProgress>20,effect:g=>{g.cureProgress+=3;const zs=g.zones.filter(z=>z.hasPlague);if(zs.length){const z=zs[Math.floor(Math.random()*zs.length)];z.cureEffort+=5;z.stability+=5;notify('📦 国际援助抵达，政府医疗能力提升','warn');sfx.play('alert');}}},
+  {id:'mutation_event',name:'病毒突变',desc:'病毒发生意外突变',check:g=>g.getGlobalInfected()>100,effect:g=>{const r=Math.random();if(r<.33){g.plagueStats.infectivity+=5;notify('🧬 病毒突变！传染性+5','success')}else if(r<.66){g.plagueStats.lethality+=3;notify('🧬 病毒突变！致命性+3','danger')}else{g.plagueStats.severity+=5;notify('🧬 病毒突变！严重性+5','warn')}sfx.play('evolve');}},
+];
+
+// ============================================================
+//  游戏状态
+// ============================================================
+class GameState{
+  constructor(difficulty='normal'){
+    this.difficulty=difficulty;
+    const dm={easy:{dna:20,funds:25,rep:120,cureRate:0.3,infectBoost:1.3,rebelBoost:1.3},normal:{dna:15,funds:20,rep:100,cureRate:0.6,infectBoost:1,rebelBoost:1},hard:{dna:10,funds:12,rep:80,cureRate:1,infectBoost:0.7,rebelBoost:0.7}};
+    this.dm=dm[difficulty];
+    this.tick=0;
+    this.dna=this.dm.dna;
+    this.funds=this.dm.funds;
+    this.reputation=this.dm.rep;
+    this.speed=2;
+    this.paused=false;
+    this.gameOver=false;
+    this.zones=[];
+    this.selectedZone=null;
+    this.activeTool='select';
+    this.plagueEvolutions={};
+    this.rebelActions={};
+    this.plagueStats={infectivity:4,severity:1,lethality:1,visibility:10};
+    this.rebelStats={insurgentPower:3,civilSupport:5,govStability:95};
+    this.cureProgress=0;
+    this.cureRate=this.dm.cureRate;
+    this.eventCooldown=0;
+    this.initZones();
+  }
+  initZones(){
+    for(let y=0;y<5;y++){
+      for(let x=0;x<5;x++){
+        const bm=BIOMES[ZONE_LAYOUT[y][x]];
+        this.zones.push({
+          id:`${x},${y}`,x,y,name:ZONE_NAMES[y][x],biomeId:ZONE_LAYOUT[y][x],biome:bm,
+          population:bm.pop+Math.floor(Math.random()*80),
+          infected:0,dead:0,stability:55+Math.floor(Math.random()*45),
+          insurgentStrength:0,militaryPresence:3+Math.floor(Math.random()*12),
+          infrastructure:bm.infra,hasPlague:false,hasRebels:false,
+          rebelControl:0,cureEffort:0,tags:bm.tags
+        });
+      }
+    }
+    if(this.difficulty==='hard'){this.zones.forEach(z=>{z.stability+=10;z.militaryPresence+=5})}
+    const start=this.zones[12];start.hasPlague=true;start.infected=12;start.stability-=5;
+  }
+  getZone(x,y){return this.zones.find(z=>z.x===x&&z.y===y)}
+  getAdjacent(zone){const a=[],d=[[-1,0],[1,0],[0,-1],[0,1]];for(const[dx,dy] of d){const z=this.getZone(zone.x+dx,zone.y+dy);if(z)a.push(z)}return a}
+  getGlobalInfected(){return this.zones.reduce((s,z)=>s+z.infected,0)}
+  getGlobalDead(){return this.zones.reduce((s,z)=>s+z.dead,0)}
+  getGlobalPop(){return this.zones.reduce((s,z)=>s+z.population,0)}
+  getRebelZones(){return this.zones.filter(z=>z.rebelControl>=50)}
+  getStableZones(){return this.zones.filter(z=>z.stability>=70)}
+  spendDNA(a){if(this.dna>=a){this.dna-=a;return true}return false}
+  spendFunds(a){if(this.funds>=a){this.funds-=a;return true}return false}
+  addDNA(a){this.dna+=a}
+  addFunds(a){this.funds+=a}
+  modRep(a){this.reputation=Math.max(0,Math.min(150,this.reputation+a))}
+  hasEvo(id){return this.plagueEvolutions[id]}
+  hasAct(id){return this.rebelActions[id]}
+  canEvolve(item){if(this.plagueEvolutions[item.id])return false;if(this.dna<item.cost)return false;for(const p of item.prereq){if(!this.plagueEvolutions[p])return false}return true}
+  canAct(item){if(this.rebelActions[item.id])return false;if(this.funds<item.cost)return false;return true}
+}
+
+let game,loop;
+
+// ============================================================
+//  粒子效果
+// ============================================================
+function spawnParticles(x,y,emoji,count=8){
+  const layer=document.getElementById('particle-layer');
+  for(let i=0;i<count;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.left=(x+Math.random()*30-15)+'px';
+    p.style.top=(y+Math.random()*20-10)+'px';
+    p.style.fontSize=(10+Math.random()*8)+'px';
+    p.style.animationDuration=(.5+Math.random()*.8)+'s';
+    p.textContent=emoji;
+    layer.appendChild(p);
+    setTimeout(()=>p.remove(),1000);
+  }
+}
+
+// ============================================================
+//  地图渲染
+// ============================================================
+function renderMap(){
+  const cvs=document.getElementById('map-canvas');
+  const ctr=document.getElementById('map-container');
+  cvs.width=ctr.clientWidth;cvs.height=ctr.clientHeight;
+  const ctx=cvs.getContext('2d');ctx.imageSmoothingEnabled=false;
+  const pad=16;const cw=(cvs.width-pad*2)/5;const ch=(cvs.height-pad*2)/5;const g=4;
+
+  ctx.fillStyle='#080812';ctx.fillRect(0,0,cvs.width,cvs.height);
+
+  for(const z of game.zones){
+    const x=pad+z.x*cw+g/2,y=pad+z.y*ch+g/2,w=cw-g,h=ch-g;
+    const bm=z.biome;
+    let base=bm.color;
+    if(z.hasPlague){
+      const r=z.population>0?z.infected/(z.population+z.dead):0;
+      if(r>0.6)base='#5a2020';else if(r>0.3)base='#4a3020';else base=bm.dark;
+    }
+
+    // MC风格方块渲染
+    ctx.fillStyle=base;ctx.fillRect(x+4,y+4,w-8,h-8);
+    ctx.fillStyle=adjustColor(bm.dark,-15);ctx.fillRect(x+4,y+4,4,h-8);
+    ctx.fillStyle=adjustColor(bm.dark,-30);ctx.fillRect(x+4,y+h-8,w-8,4);
+    ctx.fillStyle=adjustColor(bm.top||base,25);ctx.fillRect(x+4,y+4,w-8,2);
+    ctx.fillStyle=adjustColor(bm.top||base,15);ctx.fillRect(x+4,y+4,2,h-8);
+
+    // 像素纹饰
+    const pxSize=Math.max(2,cw*0.03);
+    for(let i=0;i<3;i++){
+      ctx.fillStyle='rgba(0,0,0,'+(.08+Math.random()*.04)+')';
+      ctx.fillRect(x+12+i*pxSize*3,y+10,pxSize,pxSize);
+      ctx.fillRect(x+14+i*pxSize*3,y+12,pxSize,pxSize);
+    }
+
+    // 选中高亮
+    if(game.selectedZone&&game.selectedZone.id===z.id){
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.strokeRect(x+2,y+2,w-4,h-4);
+      ctx.strokeStyle='#ffd700';ctx.lineWidth=1;ctx.strokeRect(x+5,y+5,w-10,h-10);
+      // 四角标记
+      const cs=4;ctx.fillStyle='#ffd700';
+      ctx.fillRect(x+2,y+2,cs*2,cs);ctx.fillRect(x+2,y+2,cs,cs*2);
+      ctx.fillRect(x+w-2-cs*2,y+2,cs*2,cs);ctx.fillRect(x+w-2-cs,y+2,cs,cs*2);
+      ctx.fillRect(x+2,y+h-2-cs,cs*2,cs);ctx.fillRect(x+2,y+h-2-cs*2,cs,cs*2);
+      ctx.fillRect(x+w-2-cs*2,y+h-2-cs,cs*2,cs);ctx.fillRect(x+w-2-cs,y+h-2-cs*2,cs,cs*2);
+    }
+
+    // 图标
+    ctx.font=`${Math.floor(ch*.22)}px serif`;ctx.textAlign='center';
+    ctx.fillText(bm.icon,x+w/2,y+h*.38);
+
+    // 名称
+    ctx.font=`${Math.floor(Math.min(cw,ch)*.085)}px 'Courier New',monospace`;
+    ctx.fillStyle='#ffffff';ctx.textShadow='2px 2px 0 #000';ctx.fillText(z.name,x+w/2,y+h*.63);
+
+    // 状态条
+    const bw=w-16,bh=5;
+    if(z.hasPlague&&z.population>0){
+      const ir=z.infected/z.population;
+      ctx.fillStyle='#080808';ctx.fillRect(x+8,y+h-22,bw,bh);
+      ctx.fillStyle=ir>0.6?'#ff2222':'#e74c3c';
+      ctx.fillRect(x+8,y+h-22,bw*Math.min(1,ir),bh);
+    }
+    if(z.rebelControl>0){
+      ctx.fillStyle='#080808';ctx.fillRect(x+8,y+h-15,bw,bh);
+      ctx.fillStyle='#f39c12';ctx.fillRect(x+8,y+h-15,bw*(z.rebelControl/100),bh);
+    }
+
+    const sc=z.stability>70?'#27ae60':z.stability>40?'#f39c12':'#e74c3c';
+    ctx.strokeStyle=sc;ctx.lineWidth=2;ctx.strokeRect(x+4,y+4,w-8,h-8);
+
+    // 标记
+    if(z.insurgentStrength>5){ctx.font=`${Math.floor(ch*.12)}px serif`;ctx.fillText('⚔️',x+w-14,y+18)}
+    if(z.hasPlague&&z.infected>0){ctx.font=`${Math.floor(ch*.12)}px serif`;ctx.fillText('🦠',x+16,y+18)}
+  }
+
+  ctx.strokeStyle='#3a3a5a';ctx.lineWidth=3;ctx.strokeRect(pad,pad,cw*5,ch*5);
+}
+
+function adjustColor(hex,amt){
+  let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  r=Math.min(255,Math.max(0,r+amt));g=Math.min(255,Math.max(0,g+amt));b=Math.min(255,Math.max(0,b+amt));
+  return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+}
+
+// ============================================================
+//  标题背景渲染
+// ============================================================
+function renderTitleBg(){
+  const cvs=document.getElementById('title-bg');
+  cvs.width=window.innerWidth;cvs.height=window.innerHeight;
+  const ctx=cvs.getContext('2d');ctx.imageSmoothingEnabled=false;
+  const s=24;
+  for(let y=0;y<cvs.height/s;y++){
+    for(let x=0;x<cvs.width/s;x++){
+      const hue=240+(Math.sin(x*.5+y*.3)*15);
+      ctx.fillStyle=`hsla(${hue},20%,${8+(Math.random()*4)}%,${.3+Math.random()*.2})`;
+      ctx.fillRect(x*s,y*s,s,s);
+      if(Math.random()<.08){ctx.fillStyle='rgba(255,255,255,.03)';ctx.fillRect(x*s,y*s,1,1)}
+    }
+  }
+}
+
+// ============================================================
+//  UI 渲染
+// ============================================================
+function renderPlagueTree(){
+  const c=document.getElementById('plague-tree');let h='';
+  const cats={transmission:'💨 传播方式',symptoms:'🤒 症状',abilities:'🧬 能力'};
+  for(const[ck,items]of Object.entries(PLAGUE_TREE)){
+    const owned=items.filter(i=>game.hasEvo(i.id)).length;
+    h+=`<div class="evo-category"><div class="cat-header">
+      <span class="cat-icon">${ck==='transmission'?'💨':ck==='symptoms'?'🤒':'🧬'}</span>
+      <span class="cat-name">${cats[ck]}</span><span class="cat-count">${owned}/${items.length}</span>
+    </div><div class="cat-items">`;
+    for(const it of items){
+      const ow=game.hasEvo(it.id),can=!ow&&game.canEvolve(it);
+      let cls='evo-item';if(ow)cls+=' owned';else if(!can)cls+=' locked';
+      h+=`<div class="${cls}" onclick="evolvePlague('${ck}','${it.id}')" onmouseover="showTooltip(event,'${it.name}','${it.desc}\n成本:${it.cost}DNA\n${ow?'✓已获得':'✗未解锁'}')" onmouseout="hideTooltip()">
+        <span class="item-icon">${it.icon}</span><span class="item-name">${it.name}<small>${it.desc}</small></span>
+        <span class="item-cost">${ow?'✓':it.cost+'🜂'}</span></div>`;
+    }
+    h+='</div></div>';
+  }
+  c.innerHTML=h;
+}
+
+function renderRebelInitiatives(){
+  const c=document.getElementById('rebel-initiatives');let h='';
+  const cats={civilian:'🏘️ 民生建设',military:'⚔️ 军事行动',government:'🏛️ 政治颠覆'};
+  for(const[ck,items]of Object.entries(REBEL_INITIATIVES)){
+    const owned=items.filter(i=>game.hasAct(i.id)).length;
+    h+=`<div class="init-category"><div class="cat-header">
+      <span class="cat-icon">${ck==='civilian'?'🏗️':ck==='military'?'🎯':'🏛️'}</span>
+      <span class="cat-name">${cats[ck]}</span><span class="cat-count">${owned}/${items.length}</span>
+    </div><div class="cat-items">`;
+    for(const it of items){
+      const ow=game.hasAct(it.id),can=!ow&&game.canAct(it);
+      let cls='init-item';if(ow)cls+=' owned';else if(!can)cls+=' locked';
+      h+=`<div class="${cls}" onclick="takeAction('${ck}','${it.id}')" onmouseover="showTooltip(event,'${it.name}','${it.desc}\n成本:${it.cost}💰\n${ow?'✓已执行':'✗未执行'}')" onmouseout="hideTooltip()">
+        <span class="item-icon">${it.icon}</span><span class="item-name">${it.name}<small>${it.desc}</small></span>
+        <span class="item-cost">${ow?'✓':it.cost+'💰'}</span></div>`;
+    }
+    h+='</div></div>';
+  }
+  c.innerHTML=h;
+}
+
+function updateUI(){
+  document.getElementById('dna-val').textContent=Math.floor(game.dna);
+  document.getElementById('fund-val').textContent=Math.floor(game.funds);
+  document.getElementById('rep-val').textContent=Math.floor(game.reputation);
+  document.getElementById('cure-val').textContent=game.cureProgress.toFixed(1)+'%';
+  document.getElementById('tick-val').textContent='T'+game.tick;
+  document.querySelectorAll('.speed-btn').forEach((b,i)=>b.classList.toggle('active',i===game.speed));
+
+  document.getElementById('dna-val').style.color=game.dna>=12?'#4ef04e':game.dna>=4?'#ffd700':'#e74c3c';
+  document.getElementById('fund-val').style.color=game.funds>=12?'#ffd700':game.funds>=4?'#f39c12':'#e74c3c';
+  document.getElementById('rep-val').style.color=game.reputation>=70?'#5dade2':game.reputation>=30?'#f39c12':'#e74c3c';
+  document.getElementById('cure-val').style.color=game.cureProgress>70?'#e74c3c':game.cureProgress>30?'#f39c12':'#2ecc71';
+
+  if(game.selectedZone){updateZoneDetail(game.selectedZone)}
+  else{resetZoneDetail()}
+}
+
+function updateZoneDetail(z){
+  document.querySelector('.zd-name').textContent=z.biome.icon+' '+z.name;
+  const p=z.population+z.dead;const ip=p>0?z.infected/p*100:0;
+  document.querySelector('.zd-bar-fill.infect').style.width=ip+'%';
+  document.querySelector('.zd-bar-fill.stable').style.width=z.stability+'%';
+  document.querySelector('.zd-bar-fill.rebel').style.width=z.rebelControl+'%';
+  document.querySelector('.zd-infect-val').textContent=ip.toFixed(0)+'%';
+  document.querySelector('.zd-stable-val').textContent=z.stability.toFixed(0)+'%';
+  document.querySelector('.zd-rebel-val').textContent=z.rebelControl.toFixed(0)+'%';
+  document.querySelector('.zd-pop').textContent='人口:'+z.population;
+}
+
+function resetZoneDetail(){
+  document.querySelector('.zd-name').textContent='-- 点击选择区域 --';
+  document.querySelector('.zd-bar-fill.infect').style.width='0%';
+  document.querySelector('.zd-bar-fill.stable').style.width='60%';
+  document.querySelector('.zd-bar-fill.rebel').style.width='0%';
+  document.querySelector('.zd-infect-val').textContent='0%';
+  document.querySelector('.zd-stable-val').textContent='60%';
+  document.querySelector('.zd-rebel-val').textContent='0%';
+  document.querySelector('.zd-pop').textContent='人口: --';
+}
+
+// ============================================================
+//  游戏逻辑
+// ============================================================
+function evolvePlague(cat,id){
+  if(game.gameOver)return;
+  const item=PLAGUE_TREE[cat].find(i=>i.id===id);
+  if(!item||game.hasEvo(id))return;
+  if(!game.canEvolve(item)){notify('无法进化！检查DNA或前置条件','warn');return}
+  if(!game.spendDNA(item.cost)){notify('DNA不足！','danger');return}
+  game.plagueEvolutions[item.id]=true;
+  applyEvo(item);sfx.play('evolve');
+  notify('🦠 进化完成：'+item.name,'success');
+  renderPlagueTree();updateUI();
+}
+
+function takeAction(cat,id){
+  if(game.gameOver)return;
+  const item=REBEL_INITIATIVES[cat].find(i=>i.id===id);
+  if(!item||game.hasAct(id))return;
+  if(!game.canAct(item)){notify('资金不足！','danger');return}
+  if(!game.spendFunds(item.cost)){notify('资金不足！','danger');return}
+  game.rebelActions[item.id]=true;
+  applyInit(item);sfx.play('evolve');
+  notify('⚔️ 行动完成：'+item.name,'success');
+  renderRebelInitiatives();updateUI();
+}
+
+function applyEvo(item){
+  const s=game.plagueStats;
+  switch(item.effect){
+    case'spreadAir':s.infectivity+=5;break;case'spreadWater':s.infectivity+=6;break;
+    case'spreadBlood':s.infectivity+=7;break;case'spreadInsect':s.infectivity+=8;break;
+    case'spreadLivestock':s.infectivity+=10;break;case'spreadExtreme':s.infectivity+=16;break;
+    case'symptomCough':s.infectivity+=3;s.severity+=2;break;
+    case'symptomFever':s.severity+=4;s.lethality+=1;break;
+    case'symptomRash':s.severity+=5;s.visibility+=10;break;
+    case'symptomNausea':s.severity+=6;break;
+    case'symptomPneumonia':s.severity+=10;s.lethality+=5;break;
+    case'symptomNecrosis':s.lethality+=10;s.severity+=8;break;
+    case'symptomHaemorrhage':s.lethality+=15;s.severity+=10;break;
+    case'symptomTotalFailure':s.lethality+=25;break;
+    case'abilityColdResist':s.infectivity+=3;break;
+    case'abilityHeatResist':s.infectivity+=3;break;
+    case'abilityDrugResist1':game.cureRate=Math.max(0,game.cureRate-0.4);break;
+    case'abilityDrugResist2':game.cureRate=Math.max(0,game.cureRate-0.8);break;
+    case'abilityStealth':s.visibility=Math.max(0,s.visibility-15);break;
+    case'abilityMutation':s.infectivity+=6;s.severity+=3;s.lethality+=2;break;
+  }
+}
+
+function applyInit(item){
+  const s=game.rebelStats;
+  switch(item.effect){
+    case'civDevelopment':s.civilSupport+=3;s.govStability-=2;break;
+    case'civEducation':s.civilSupport+=2;break;
+    case'civHealthcare':s.civilSupport+=4;game.cureRate=Math.max(0,game.cureRate-0.5);break;
+    case'civJobs':s.civilSupport+=5;s.govStability-=3;break;
+    case'civAid':s.civilSupport+=8;s.govStability-=5;break;
+    case'civReform':s.govStability-=10;s.civilSupport+=10;break;
+    case'milTraining':s.insurgentPower+=3;break;
+    case'milWeapon':s.insurgentPower+=5;break;
+    case'milIntel':s.insurgentPower+=4;s.govStability-=3;break;
+    case'milAmbush':s.insurgentPower+=7;break;
+    case'milArmor':s.insurgentPower+=8;break;
+    case'milSiege':s.insurgentPower+=12;s.govStability-=5;break;
+    case'govPropaganda':s.govStability-=5;s.civilSupport+=2;break;
+    case'govCorruption':s.govStability-=8;break;
+    case'govAlly':s.insurgentPower+=3;s.govStability-=4;break;
+    case'govSanction':s.govStability-=12;break;
+    case'govRevolt':s.insurgentPower+=10;s.govStability-=10;break;
+    case'govCollapse':s.govStability-=20;s.insurgentPower+=15;break;
+  }
+}
+
+function gameTick(){
+  if(game.gameOver||game.paused)return;
+  game.tick++;
+  if(game.eventCooldown>0)game.eventCooldown--;
+
+  let tickDNA=0,tickFunds=0;
+
+  for(const z of game.zones){
+    // == 瘟疫 ==
+    if(z.hasPlague&&z.infected>0&&z.population>0){
+      const iv=game.plagueStats.infectivity*game.dm.infectBoost;
+      const sc=Math.min(0.6,iv*0.018);
+      if(Math.random()<sc){
+        const ni=Math.floor(Math.random()*iv*1.5)+1;
+        z.infected=Math.min(z.population-z.dead,z.infected+ni);
+      }
+      const dc=game.plagueStats.lethality*0.004;
+      if(Math.random()<dc&&z.infected>0){
+        const d=Math.min(z.infected,Math.ceil(z.infected*game.plagueStats.lethality/100*Math.random())+1);
+        z.dead+=d;z.infected-=d;z.population-=d;
+        if(z.population<0)z.population=0;
+      }
+      for(const adj of game.getAdjacent(z)){
+        const as=iv*0.008*(z.infected/z.population);
+        const tagBonus=adj.tags.includes('humid')?1.5:adj.tags.includes('isolated')?0.5:1;
+        if(game.hasEvo('coldResist')&&adj.tags.includes('cold'))continue;
+        if(game.hasEvo('heatResist')&&adj.tags.includes('hot'))continue;
+        if(Math.random()<as*tagBonus&&adj.population>0){
+          adj.hasPlague=true;if(adj.infected<1)adj.infected=1;
+          adj.infected+=Math.floor(Math.random()*3)+1;adj.stability-=2;
+        }
+      }
+      tickDNA+=z.infected*0.008;
+    }
+
+    // == 叛乱 ==
+    if(z.rebelControl>0&&z.hasRebels){
+      if(z.militaryPresence>0&&z.insurgentStrength>0){
+        const rp=z.insurgentStrength*game.rebelStats.insurgentPower*game.dm.rebelBoost/10;
+        const gp=z.militaryPresence*z.stability/100;
+        if(rp>gp){z.militaryPresence-=Math.ceil(Math.random()*3);z.stability-=3}
+        else{z.insurgentStrength-=Math.ceil(Math.random()*2)}
+      }
+      if(z.insurgentStrength>8){
+        for(const adj of game.getAdjacent(z)){
+          if(Math.random()<0.06*z.rebelControl/100){
+            adj.hasRebels=true;adj.insurgentStrength+=Math.floor(Math.random()*4)+1;
+            adj.rebelControl+=Math.floor(Math.random()*4);adj.stability-=3;
+          }
+        }
+      }
+      tickFunds+=z.rebelControl*0.025;
+    }
+
+    // == 政府反应 ==
+    if(z.hasPlague&&z.infected>0){
+      z.cureEffort+=0.08*z.stability/100;
+      game.cureProgress+=z.cureEffort*0.0005;
+      if(z.cureEffort>5){z.infected=Math.max(0,z.infected-Math.ceil(z.cureEffort*0.08));z.cureEffort-=0.15}
+    }
+    if(z.stability<100&&z.rebelControl<20&&z.militaryPresence>0)z.stability+=0.4;
+    if(z.rebelControl>0&&z.hasPlague)z.stability-=0.25;
+
+    // 限制
+    z.stability=Math.max(0,Math.min(100,z.stability));
+    z.rebelControl=Math.max(0,Math.min(100,z.rebelControl));
+    z.infected=Math.max(0,z.infected);z.dead=Math.max(0,z.dead);
+    z.population=Math.max(0,z.population);
+    z.insurgentStrength=Math.max(0,z.insurgentStrength);
+    z.militaryPresence=Math.max(0,z.militaryPresence);
+    if(z.population<=0){z.infected=0;z.hasPlague=true}
+
+    // 叛军控制率
+    if(z.insurgentStrength>0&&z.militaryPresence>0){
+      z.rebelControl=Math.min(100,z.insurgentStrength/(z.insurgentStrength+z.militaryPresence)*100);
+    }
+    if(z.insurgentStrength>0&&z.militaryPresence<=0)z.rebelControl=Math.min(100,z.rebelControl+2);
+  }
+
+  game.addDNA(tickDNA);game.addFunds(tickFunds);
+  if(game.plagueStats.visibility>25&&game.cureProgress<100){
+    game.cureProgress+=0.04+game.cureRate*0.015;
+  }
+  const dt=game.getGlobalDead();
+  if(dt>10)game.modRep(-0.008*dt/10);
+  if(game.getStableZones().length<3)game.modRep(-0.15);
+
+  // 随机事件
+  if(game.eventCooldown<=0&&game.tick>5&&Math.random()<0.12){
+    const avail=RANDOM_EVENTS.filter(e=>e.check(game));
+    if(avail.length>0){
+      const ev=avail[Math.floor(Math.random()*avail.length)];
+      ev.effect(game);game.eventCooldown=8+Math.floor(Math.random()*12);
+    }
+  }
+
+  checkWinLose();
+  renderMap();updateUI();
+}
+
+function checkWinLose(){
+  const tp=game.getGlobalPop(),td=game.getGlobalDead();
+  const ti=game.getGlobalInfected(),rz=game.getRebelZones().length;
+  if((tp<=3&&ti>0)||(td>200&&ti>0)){endGame('plague_victory');return}
+  if(rz>=25){endGame('rebel_victory');return}
+  if(tp<=0&&rz>=20){endGame('total_victory');return}
+  if(game.cureProgress>=100){endGame('cure');return}
+  if(game.reputation<=0){endGame('reputation');return}
+}
+
+function endGame(reason){
+  game.gameOver=true;if(loop)clearInterval(loop);
+  let title,msg,color;
+  switch(reason){
+    case'plague_victory':title='🦠 瘟疫胜利！';msg=`病毒消灭了方块世界的所有生命！\n死亡人数:${game.getGlobalDead()}\n感染峰值:${Math.floor(game.getGlobalInfected())}\n回合数:${game.tick}`;color='#2ecc71';sfx.play('victory');break;
+    case'rebel_victory':title='⚔️ 叛乱胜利！';msg=`叛军控制了所有区域，政府彻底垮台！\n控制区:${game.getRebelZones().length}/25\n剩余人口:${game.getGlobalPop()}\n回合数:${game.tick}`;color='#f39c12';sfx.play('victory');break;
+    case'total_victory':title='👑 全面支配！';msg=`瘟疫与叛乱双重胜利！\n死亡:${game.getGlobalDead()} | 控制区:${game.getRebelZones().length}/25\n你是方块世界的终极支配者！\n回合数:${game.tick}`;color='#ffd700';sfx.play('victory');break;
+    case'cure':title='💊 解药完成！';msg=`政府成功研发出解药，瘟疫被治愈。\n剩余感染:${Math.floor(game.getGlobalInfected())}\n叛军控制区:${game.getRebelZones().length}/25\n回合数:${game.tick}`;color='#3498db';sfx.play('defeat');break;
+    case'reputation':title='⭐ 声誉崩溃！';msg=`你的声望降至零点，行动全面失败。\n感染:${Math.floor(game.getGlobalInfected())}\n叛军控制区:${game.getRebelZones().length}/25\n回合数:${game.tick}`;color='#e74c3c';sfx.play('defeat');break;
+    default:title='游戏结束';msg='你退出了游戏';color='#888';
+  }
+  setTimeout(()=>{
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:2000';
+    ov.innerHTML=`<div style="background:linear-gradient(180deg,#1e1e32,#0d0d1e);border:4px solid ${color};padding:24px 32px;text-align:center;max-width:480px;box-shadow:inset -4px -4px 0 #0a0a18,inset 4px 4px 0 #25254a,0 0 50px rgba(0,0,0,.8)">
+      <h2 style="color:${color};font-size:26px;margin-bottom:12px;text-shadow:2px 2px 0 #000">${title}</h2>
+      <p style="color:#d0d0e0;font-size:12px;line-height:2.2;white-space:pre-line">${msg}</p>
+      <div style="margin-top:15px;display:flex;gap:8px;justify-content:center">
+        <button class="mc-btn green" onclick="location.reload()">🔄 重新开始</button>
+      </div>
+    </div>`;
+    document.body.appendChild(ov);
+  },400);
+}
+
+function quitGame(){
+  if(confirm('确定要退出当前游戏吗？')){game.gameOver=true;if(loop)clearInterval(loop);location.reload()}
+}
+
+// ============================================================
+//  玩家操作
+// ============================================================
+function doZoneAction(x,y,evt){
+  const z=game.getZone(x,y);if(!z)return;
+  game.selectedZone=z;sfx.play('click');
+  const cx=evt?evt.clientX:0,cy=evt?evt.clientY:0;
+  switch(game.activeTool){
+    case'infect':if(game.dna<5){notify('DNA不足！','danger')}else{game.spendDNA(5);z.hasPlague=true;z.infected+=25;z.stability-=5;sfx.play('spread');spawnParticles(cx,cy,'🦠',12);notify('🦠 主动感染：'+z.name,'success')}break;
+    case'insurgent':if(game.funds<8){notify('资金不足！','danger')}else{game.spendFunds(8);z.hasRebels=true;z.insurgentStrength+=18;z.rebelControl+=12;z.stability-=8;sfx.play('combat');spawnParticles(cx,cy,'💥',10);notify('⚔️ 叛乱煽动：'+z.name,'warn')}break;
+    case'fund':if(game.funds<10){notify('资金不足！','danger')}else{game.spendFunds(10);z.insurgentStrength+=5;z.rebelControl+=8;z.militaryPresence=Math.max(0,z.militaryPresence-3);sfx.play('money');notify('📦 秘密资助：'+z.name,'success')}break;
+    case'info':showZonePopup(z);break;
+  }
+  renderMap();updateUI();
+}
+
+function showZonePopup(z){
+  const p=z.population+z.dead;
+  const ir=p>0?(z.infected/p*100).toFixed(1):0;
+  const dr=p>0?(z.dead/p*100).toFixed(1):0;
+  const tags=z.tags.map(t=>{const m={temperate:'🌤温和',cold:'❄寒冷',hot:'🔥炎热',humid:'💧潮湿',dry:'🏜干燥',wet:'🌊多雨',isolated:'🏔孤立',urban:'🏙城市'};return m[t]||t}).join(' ');
+  notify(`📋 ${z.biome.icon} ${z.name}\n群系:${z.biome.name} | ${tags}\n人口:${z.population} | 感染率:${ir}% | 死亡率:${dr}%\n稳定度:${z.stability.toFixed(0)}% | 叛军:${z.insurgentStrength.toFixed(0)} | 驻军:${z.militaryPresence} | 叛控:${z.rebelControl.toFixed(0)}%`,'');
+}
+
+// ============================================================
+//  初始化
+// ============================================================
+function initMapClick(){
+  const cv=document.getElementById('map-canvas');
+  cv.addEventListener('click',e=>{
+    if(game.gameOver)return;
+    const r=cv.getBoundingClientRect();
+    const sx=cv.width/r.width,sy=cv.height/r.height;
+    const mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sy;
+    const pad=16,cw=(cv.width-pad*2)/5,ch=(cv.height-pad*2)/5;
+    const gx=Math.floor((mx-pad)/cw),gy=Math.floor((my-pad)/ch);
+    if(gx>=0&&gx<5&&gy>=0&&gy<5)doZoneAction(gx,gy,e);
+  });
+  cv.addEventListener('mousemove',e=>{
+    if(game.gameOver)return;
+    const r=cv.getBoundingClientRect();
+    const sx=cv.width/r.width,sy=cv.height/r.height;
+    const mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sy;
+    const pad=16,cw=(cv.width-pad*2)/5,ch=(cv.height-pad*2)/5;
+    const gx=Math.floor((mx-pad)/cw),gy=Math.floor((my-pad)/ch);
+    cv.style.cursor=gx>=0&&gx<5&&gy>=0&&gy<5?'pointer':'default';
+  });
+}
+
+function initHotbar(){
+  document.getElementById('hotbar').addEventListener('click',e=>{
+    const sl=e.target.closest('.hotbar-slot');if(!sl)return;
+    document.querySelectorAll('.hotbar-slot').forEach(s=>s.classList.remove('active'));
+    sl.classList.add('active');game.activeTool=sl.dataset.tool;
+  });
+  document.addEventListener('keydown',e=>{
+    if(game.gameOver)return;
+    const fns={1:'select',2:'infect',3:'insurgent',4:'fund',5:'info'};
+    if(fns[e.key]){game.activeTool=fns[e.key];const slots=document.querySelectorAll('.hotbar-slot');
+      slots.forEach((s,i)=>{s.classList.toggle('active',s.dataset.tool===fns[e.key])})}
+    if(e.key===' '){e.preventDefault();game.paused=!game.paused;notify(game.paused?'⏸ 暂停中':'▶ 继续','')}
+  });
+}
+
+function setSpeed(sp){
+  game.speed=sp;
+  const ivs=[0,3200,1800,500];
+  if(loop)clearInterval(loop);
+  if(sp>0){game.paused=false;loop=setInterval(gameTick,ivs[sp])}
+  else{game.paused=true}
+  document.querySelectorAll('.speed-btn').forEach((b,i)=>b.classList.toggle('active',i===sp));
+  updateUI();
+}
+
+// ============================================================
+//  工具函数
+// ============================================================
+function notify(msg,type=''){
+  const c=document.getElementById('notifications');
+  const n=document.createElement('div');
+  n.className='notification '+type;n.textContent=msg;
+  c.appendChild(n);setTimeout(()=>n.remove(),4000);
+}
+
+function showTooltip(e,title,desc){
+  const tt=document.getElementById('tooltip');
+  tt.innerHTML=`<b>${title}</b><br><small>${desc.replace(/\n/g,'<br>')}</small>`;
+  tt.style.display='block';
+  tt.style.left=Math.min(e.clientX+15,window.innerWidth-210)+'px';
+  tt.style.top=Math.min(e.clientY-10,window.innerHeight-120)+'px';
+}
+function hideTooltip(){document.getElementById('tooltip').style.display='none'}
+
+function openStats(){
+  const c=document.getElementById('stats-content');
+  const tp=game.getGlobalPop()+game.getGlobalDead();
+  c.innerHTML=`
+    <table style="width:100%;font-size:11px;line-height:2.2;color:#d0d0e0">
+      <tr><td>📅 回合</td><td style="color:#ffd700">T${game.tick}</td></tr>
+      <tr><td>🌍 总人口</td><td>${tp}</td></tr>
+      <tr><td>🦠 感染人数</td><td style="color:#e74c3c">${Math.floor(game.getGlobalInfected())}</td></tr>
+      <tr><td>💀 死亡人数</td><td style="color:#c0392b">${game.getGlobalDead()}</td></tr>
+      <tr><td>⚔️ 叛军控制区</td><td style="color:#f39c12">${game.getRebelZones().length}/25</td></tr>
+      <tr><td>✅ 稳定区域</td><td style="color:#2ecc71">${game.getStableZones().length}/25</td></tr>
+      <tr><td>💊 解药进度</td><td style="color:${game.cureProgress>70?'#e74c3c':'#3498db'}">${game.cureProgress.toFixed(1)}%</td></tr>
+      <tr><td colspan="2"><hr style="border-color:#2a2a4a"></td></tr>
+      <tr><td>🦠 传染性</td><td>${game.plagueStats.infectivity}</td></tr>
+      <tr><td>🦠 严重性</td><td>${game.plagueStats.severity}</td></tr>
+      <tr><td>🦠 致命性</td><td>${game.plagueStats.lethality}</td></tr>
+      <tr><td>🦠 可见度</td><td>${game.plagueStats.visibility}</td></tr>
+      <tr><td colspan="2"><hr style="border-color:#2a2a4a"></td></tr>
+      <tr><td>⚔️ 叛军战力</td><td>${game.rebelStats.insurgentPower}</td></tr>
+      <tr><td>⚔️ 民意支持</td><td>${game.rebelStats.civilSupport}</td></tr>
+      <tr><td>🏛️ 政府稳定</td><td>${game.rebelStats.govStability.toFixed(0)}</td></tr>
+      <tr><td colspan="2"><hr style="border-color:#2a2a4a"></td></tr>
+      <tr><td>🧬 已进化</td><td>${Object.keys(game.plagueEvolutions).length}项</td></tr>
+      <tr><td>📋 已行动</td><td>${Object.keys(game.rebelActions).length}项</td></tr>
+      <tr><td>🎚 难度</td><td>${game.difficulty==='easy'?'🟢简单':game.difficulty==='hard'?'🔴困难':'🟡普通'}</td></tr>
+    </table>`;
+  document.getElementById('stats-popup').classList.add('show');sfx.play('click');
+}
+
+function showHelp(){document.getElementById('help-popup').classList.add('show');sfx.play('click')}
+function closePopup(id){document.getElementById(id).classList.remove('show');sfx.play('click')}
+
+// ============================================================
+//  开始游戏
+// ============================================================
+function startGame(diff){
+  sfx.play('click');
+  game=new GameState(diff);
+  document.getElementById('title-screen').style.display='none';
+  document.getElementById('game-screen').style.display='flex';
+  renderPlagueTree();renderRebelInitiatives();renderMap();updateUI();
+  initMapClick();initHotbar();setSpeed(2);
+  window.addEventListener('resize',()=>{if(!game.gameOver){renderMap();renderTitleBg()}});
+  const dm={easy:'🟢 简单',normal:'🟡 普通',hard:'🔴 困难'};
+  notify(`🎮 难度：${dm[diff]} | 中央区域爆发瘟疫！`,'danger');
+  notify('💡 [1-5]切换工具 | [空格]暂停 | 点击地图操作','');
+  notify(`⚔️ 初始资金:${game.funds} | 🦠 初始DNA:${game.dna}`,'success');
+}
+
+// 页面加载
+window.addEventListener('DOMContentLoaded',()=>{
+  renderTitleBg();
+  window.addEventListener('resize',renderTitleBg);
+});
+</script>
+</body>
+</html>

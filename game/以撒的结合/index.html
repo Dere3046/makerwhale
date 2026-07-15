@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>The Binding of Isaac — Web Edition</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="720" height="540"></canvas>
+
+  <div id="overlay" class="screen">
+    <div class="panel">
+      <h1>THE BINDING<br><span>OF ISAAC</span></h1>
+      <p class="sub">Web Edition — 全键盘操作</p>
+      <div class="controls">
+        <div><b>移动</b> WASD / 方向键</div>
+        <div><b>射击</b> 方向键 或 IJKL</div>
+        <div><b>炸弹</b> E / 空格</div>
+        <div><b>道具</b> Q</div>
+        <div><b>药丸/卡牌</b> R</div>
+        <div><b>地图</b> Tab · <b>暂停</b> P</div>
+      </div>
+      <div class="chars" id="charSelect"></div>
+      <button id="startBtn">开始游戏</button>
+      <p class="hint">选择角色后点击开始 · 建议开启声音</p>
+    </div>
+  </div>
+
+  <div id="pauseScreen" class="screen hidden">
+    <div class="panel">
+      <h2>已暂停</h2>
+      <button id="resumeBtn">继续 (P)</button>
+      <button id="restartBtn">重新开始</button>
+    </div>
+  </div>
+
+  <div id="gameoverScreen" class="screen hidden">
+    <div class="panel">
+      <h2 id="goTitle">你死了</h2>
+      <p id="goStats"></p>
+      <button id="goRestartBtn">再来一次</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/input.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/items.js"></script>
+<script src="js/tear.js"></script>
+<script src="js/pickup.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/bosses.js"></script>
+<script src="js/player.js"></script>
+<script src="js/room.js"></script>
+<script src="js/floor.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

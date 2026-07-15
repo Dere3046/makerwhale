@@ -1,0 +1,142 @@
+[
+  {
+    "id": "aios",
+    "folder": "aios",
+    "name": "AtlasOS",
+    "emoji": "💻",
+    "tags": [
+      "模拟",
+      "3D"
+    ],
+    "description": "桌面操作系统模拟器，内置小游戏"
+  },
+  {
+    "id": "以撒的结合",
+    "folder": "以撒的结合",
+    "name": "以撒的结合",
+    "emoji": "😢",
+    "tags": [
+      "Roguelike",
+      "动作",
+      "冒险",
+      "2D"
+    ],
+    "description": "经典Roguelike地牢探险，全键盘操作",
+    "name_en": "The Binding of Isaac"
+  },
+  {
+    "id": "割绳子cut the rope",
+    "folder": "割绳子cut the rope",
+    "name": "割绳子",
+    "emoji": "🍬",
+    "tags": [
+      "解谜",
+      "物理",
+      "2D"
+    ],
+    "description": "经典物理益智游戏，割绳子喂小怪兽吃糖果",
+    "name_en": "Cut the Rope"
+  },
+  {
+    "id": "我的反叛公司",
+    "folder": "我的反叛公司",
+    "name": "方块叛乱：庇护所公司",
+    "emoji": "🏢",
+    "tags": [
+      "策略",
+      "模拟",
+      "2D"
+    ],
+    "description": "策略模拟，管理庇护所、稳定叛乱地区",
+    "name_en": "Block Rebellion"
+  },
+  {
+    "id": "我的太空计划",
+    "folder": "我的太空计划",
+    "name": "我的太空计划",
+    "emoji": "🚀",
+    "tags": [
+      "模拟",
+      "3D"
+    ],
+    "description": "建造火箭、发射升空，飞向月亮方块",
+    "name_en": "Blocky Space Program"
+  },
+  {
+    "id": "我的木筏",
+    "folder": "我的木筏",
+    "name": "方块木筏",
+    "emoji": "🛟",
+    "tags": [
+      "生存",
+      "3D"
+    ],
+    "description": "第一人称3D木筏生存，防鲨鱼、扩建木筏",
+    "name_en": "Block Raft"
+  },
+  {
+    "id": "我的瘟疫与战争",
+    "folder": "我的瘟疫与战争",
+    "name": "方块瘟疫与叛乱",
+    "emoji": "🦠",
+    "tags": [
+      "策略",
+      "模拟",
+      "2D"
+    ],
+    "description": "瘟疫传播与叛乱策略融合",
+    "name_en": "Blocky Plague & Rebellion"
+  },
+  {
+    "id": "木筏求生",
+    "folder": "木筏求生",
+    "name": "木筏求生",
+    "emoji": "🏝️",
+    "tags": [
+      "生存",
+      "3D"
+    ],
+    "description": "在茫茫大海上建造木筏，收集资源求生",
+    "name_en": "Raft Survival"
+  },
+  {
+    "id": "泰拉瑞亚",
+    "folder": "泰拉瑞亚",
+    "name": "泰拉瑞亚",
+    "emoji": "⛏️",
+    "tags": [
+      "沙盒",
+      "动作",
+      "冒险",
+      "2D"
+    ],
+    "description": "2D沙盒冒险，挖掘、建造、战斗",
+    "name_en": "Terraria Web"
+  },
+  {
+    "id": "脱逃者2",
+    "folder": "脱逃者2",
+    "name": "方块监狱：大逃脱",
+    "emoji": "🔓",
+    "tags": [
+      "潜行",
+      "模拟",
+      "2D"
+    ],
+    "description": "监狱逃脱模拟，收集道具、策划越狱路线",
+    "name_en": "BlockPrison Escape"
+  },
+  {
+    "id": "铁锈战争RTS",
+    "folder": "铁锈战争RTS",
+    "name": "铁锈战争",
+    "emoji": "⚔️",
+    "tags": [
+      "RTS",
+      "策略",
+      "2D"
+    ],
+    "description": "即时战略游戏，建造基地、指挥部队",
+    "name_en": "Rusted Warfare RTS"
+  }
+]

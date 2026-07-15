@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Terraria Web · 泰拉瑞亚网页版</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="stats">
+      <div id="hearts" class="stat-row"></div>
+      <div id="mana" class="stat-row"></div>
+    </div>
+    <div id="hotbar"></div>
+    <div id="clock"></div>
+    <div id="minimap-wrap"><canvas id="minimap" width="150" height="100"></canvas></div>
+  </div>
+
+  <!-- Full inventory -->
+  <div id="inventory-panel" class="panel hidden">
+    <div id="inventory-grid"></div>
+    <div id="crafting-panel">
+      <h3>制作 (Crafting)</h3>
+      <div id="crafting-list"></div>
+    </div>
+  </div>
+
+  <!-- Tooltip -->
+  <div id="tooltip" class="hidden"></div>
+
+  <!-- Start / death screens -->
+  <div id="overlay" class="overlay">
+    <div class="overlay-box">
+      <h1>泰拉瑞亚 · Terraria Web</h1>
+      <p id="overlay-msg">一个功能全面的网页版泰拉瑞亚克隆</p>
+      <button id="btn-new">新游戏 (New World)</button>
+      <button id="btn-continue">继续 (Continue)</button>
+      <div class="help">
+        <b>操作:</b> A/D 或 ←/→ 移动 · 空格/W 跳跃 · 鼠标左键 挖掘/攻击 · 右键 放置<br>
+        滚轮/1-0 切换物品栏 · E 打开背包 · 空格二段跳(有翅膀) · ESC 菜单
+      </div>
+    </div>
+  </div>
+
+  <div id="msg-log"></div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/data.js"></script>
+<script src="js/lighting.js"></script>
+<script src="js/world.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/crafting.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

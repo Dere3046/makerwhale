@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>test</title>
+<link rel="stylesheet" href="css/style.css">
+<script>
+window.__errors = [];
+window.onerror = function (msg, src, line, col) {
+  window.__errors.push(msg + ' @ ' + (src || '').split('/').pop() + ':' + line + ':' + col);
+};
+</script>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+<div id="hud" class="hidden">
+  <div id="crosshair"></div><div id="vignette"></div><div id="damage-flash"></div><div id="underwater-overlay"></div>
+  <div id="stats-bars">
+    <div class="stat-row" id="health-row"></div>
+    <div class="stat-cols"><div class="stat-row" id="hunger-row"></div><div class="stat-row" id="thirst-row"></div></div>
+    <div class="stat-row" id="oxygen-row"></div>
+  </div>
+  <div id="hotbar"></div><div id="held-item-name"></div>
+  <div id="day-info"><span id="day-count">第 1 天</span><div id="clock"><div id="clock-dial"></div></div></div>
+  <div id="shark-warning" class="hidden"></div><div id="interact-tip" class="hidden"></div>
+  <div id="build-panel" class="hidden"></div><div id="toast-area"></div>
+  <div id="progress-cast" class="hidden"><div id="progress-cast-fill"></div><span id="progress-cast-label"></span></div>
+</div>
+<div id="inventory-screen" class="screen hidden"><div id="inv-window">
+  <div id="inv-left"><div class="inv-title">物品栏</div><div id="inv-grid"></div><div id="inv-hotbar"></div></div>
+  <div id="inv-right"><div class="inv-title">合成 <span id="craft-hint"></span></div><div id="craft-tabs"></div><div id="craft-list"></div></div>
+</div></div>
+<div id="drag-ghost" class="hidden"></div><div id="tooltip" class="hidden"></div>
+<div id="main-menu" class="screen"><div id="menu-panorama"></div><div id="menu-content">
+  <h1 id="game-title">方块木筏</h1><div id="splash-text"></div>
+  <div class="menu-buttons"><button class="mc-btn" id="btn-continue">继续</button><button class="mc-btn" id="btn-new">新的世界</button><button class="mc-btn" id="btn-help">帮助</button></div>
+  <div id="menu-footer"></div>
+</div></div>
+<div id="pause-menu" class="screen hidden"><div class="pause-box"><h2>暂停</h2>
+  <button class="mc-btn" id="btn-resume">继续</button><button class="mc-btn" id="btn-help2">帮助</button>
+  <div class="volume-row"><input type="range" id="volume-slider" min="0" max="100" value="70"></div>
+  <div class="volume-row"><input type="range" id="music-slider" min="0" max="100" value="50"></div>
+  <button class="mc-btn" id="btn-save-quit">退出</button>
+</div></div>
+<div id="help-screen" class="screen hidden"><div class="help-box"><h2>帮助</h2><button class="mc-btn" id="btn-help-close">返回</button></div></div>
+<div id="death-screen" class="screen hidden"><h1>你死了！</h1><p id="death-cause"></p><p id="death-days"></p><button class="mc-btn" id="btn-respawn">重生</button></div>
+<div id="sleep-fade" class="hidden"></div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/raft.js"></script>
+<script src="js/shark.js"></script>
+<script src="js/player.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+<script>
+// 自动化冒烟测试：模拟开始游戏并运行若干帧
+setTimeout(function () {
+  try {
+    document.getElementById('btn-new').click();
+  } catch (e) { window.__errors.push('startGame: ' + e.message); }
+  setTimeout(function () {
+    try {
+      // 模拟给予材料并合成
+      Player.give('plank', 20); Player.give('plastic', 10); Player.give('palmLeaf', 10);
+      Player.give('rope', 10); Player.give('scrap', 8); Player.give('stone', 8); Player.give('nail', 4);
+      // 合成测试
+      var invBefore = Player.countItem('plank');
+      Player.consume('plank', 4); Player.consume('rope', 2); Player.give('hammer', 1);
+      // 建造测试
+      var info = Raft.tryBuild('foundation', new THREE.Vector3(4, 0, 0), Player.data.pos);
+      if (info) info.action(); else window.__errors.push('tryBuild foundation returned null');
+      var t2 = Raft.tileAt(4, 0);
+      if (!t2) window.__errors.push('foundation not placed');
+      // 墙
+      var wi = Raft.tryBuild('wall', new THREE.Vector3(4, 0, -0.8), Player.data.pos);
+      if (wi) wi.action(); else window.__errors.push('tryBuild wall returned null');
+      // 设备
+      var tile = Raft.tileAt(0, 2) || Raft.tileAt(0, 0);
+      if (tile) Raft.placeEquipment(tile, 'purifier');
+      // 序列化往返
+      var s = Raft.serialize();
+      Raft.deserialize(s);
+      var ps = Player.serialize(); Player.deserialize(ps);
+      // 鲨鱼攻击测试
+      Shark.hit(2, Shark.data.mesh.position.clone());
+      // UI
+      UI.toggleInventory(true); UI.toggleInventory(false);
+      Player.damage(1, '测试');
+      document.title = 'TEST_DONE errors=' + window.__errors.length + ' | ' + window.__errors.join(' || ');
+      setTimeout(function () {
+        document.title = 'TEST_FINAL errors=' + window.__errors.length + ' | ' + window.__errors.join(' || ');
+      }, 9000);
+    } catch (e) { document.title = 'TEST_FAIL ' + e.message + (e.stack || '').split('\n')[1] + ' EARLY=' + window.__errors.join(' || ') + ' SETUP=' + (window.__setupError || 'ok'); }
+  }, 1500);
+}, 800);
+</script>
+</body>
+</html>

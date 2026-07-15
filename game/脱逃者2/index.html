@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方块监狱：大逃脱 (BlockPrison: The Great Escape)</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game-root">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-topleft">
+      <div id="hud-clock" class="panel-dark">
+        <span id="clock-day">第 1 天</span>
+        <span id="clock-time">06:00</span>
+      </div>
+      <div id="hud-schedule" class="panel-dark">
+        <span id="schedule-name">自由时间</span>
+        <div id="schedule-bar"><div id="schedule-fill"></div></div>
+      </div>
+      <div id="hud-money" class="panel-dark">💰 <span id="money-val">30</span></div>
+    </div>
+    <div id="hud-topright">
+      <div id="hud-heat" class="panel-dark">
+        <span>警戒热度</span>
+        <div id="heat-bar"><div id="heat-fill"></div></div>
+      </div>
+      <div id="hud-stats" class="panel-dark">
+        <div class="stat-row"><span class="stat-label">力量</span><div class="stat-bar"><div id="stat-str" class="stat-fill str"></div></div><span id="stat-str-v" class="stat-num">10</span></div>
+        <div class="stat-row"><span class="stat-label">速度</span><div class="stat-bar"><div id="stat-spd" class="stat-fill spd"></div></div><span id="stat-spd-v" class="stat-num">10</span></div>
+        <div class="stat-row"><span class="stat-label">智力</span><div class="stat-bar"><div id="stat-int" class="stat-fill int"></div></div><span id="stat-int-v" class="stat-num">10</span></div>
+      </div>
+    </div>
+    <div id="hud-bottom">
+      <div id="hud-vitals">
+        <div id="hearts-row"></div>
+        <div id="stamina-bar"><div id="stamina-fill"></div></div>
+      </div>
+      <div id="hotbar"></div>
+      <div id="hud-hint"></div>
+    </div>
+    <div id="interact-prompt" class="hidden"></div>
+    <div id="toasts"></div>
+    <div id="objective-banner" class="hidden"></div>
+  </div>
+
+  <!-- 物品栏 / 合成界面 -->
+  <div id="inventory-screen" class="modal hidden">
+    <div class="mc-panel" id="inv-panel">
+      <div class="inv-title">物品栏</div>
+      <div id="craft-area">
+        <div class="inv-subtitle">合成 <span class="int-req">(智力解锁更多配方)</span></div>
+        <div id="craft-row">
+          <div id="craft-inputs"></div>
+          <div class="craft-arrow">➜</div>
+          <div id="craft-result" class="slot big"></div>
+        </div>
+        <button id="recipe-book-btn" class="mc-btn small">📖 配方手册</button>
+      </div>
+      <div class="inv-subtitle">背包</div>
+      <div id="inv-grid"></div>
+      <div class="inv-subtitle">快捷栏</div>
+      <div id="inv-hotbar"></div>
+      <div id="desk-area" class="hidden">
+        <div class="inv-subtitle">📦 书桌暗格 <span class="int-req">(搜查时不会被没收)</span></div>
+        <div id="desk-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 配方手册 -->
+  <div id="recipe-screen" class="modal hidden">
+    <div class="mc-panel">
+      <div class="inv-title">📖 配方手册</div>
+      <div id="recipe-list"></div>
+      <button id="recipe-close" class="mc-btn">返回</button>
+    </div>
+  </div>
+
+  <!-- 对话/商店 -->
+  <div id="dialog-screen" class="modal hidden">
+    <div class="mc-panel" id="dialog-panel">
+      <div class="inv-title" id="dialog-name">???</div>
+      <div id="dialog-text"></div>
+      <div id="dialog-options"></div>
+    </div>
+  </div>
+
+  <!-- 提示工具条 -->
+  <div id="tooltip" class="hidden"></div>
+
+  <!-- 标题界面 -->
+  <div id="title-screen">
+    <div id="title-bg"></div>
+    <div id="title-content">
+      <h1 id="game-title">方块监狱<span id="title-sub">大 逃 脱</span></h1>
+      <div id="title-splash">一定要越狱成功哦!</div>
+      <button id="start-btn" class="mc-btn big">开始游戏</button>
+      <button id="help-btn" class="mc-btn">操作说明</button>
+      <div id="title-footer">灵感致敬《脱逃者2》玩法 × 方块像素画风 · 全部素材程序原创生成</div>
+    </div>
+  </div>
+
+  <!-- 操作说明 -->
+  <div id="help-screen" class="modal hidden">
+    <div class="mc-panel">
+      <div class="inv-title">操作说明</div>
+      <div id="help-content">
+        <p><b>WASD / 方向键</b> — 移动　<b>Shift</b> — 奔跑(消耗体力)</p>
+        <p><b>E</b> — 互动(对话/使用设施/开门/搜查)</p>
+        <p><b>空格 / 鼠标左键</b> — 攻击 / 使用手持工具(凿墙·剪网·挖掘)</p>
+        <p><b>I / Tab</b> — 打开物品栏与合成　<b>1~9</b> — 切换快捷栏</p>
+        <p><b>Q</b> — 丢弃手持物品　<b>Esc</b> — 关闭界面</p>
+        <hr>
+        <p>🕐 按<b>作息表</b>行动可以避免升高警戒热度：点名、吃饭、工作、锻炼、淋浴、熄灯回牢房。</p>
+        <p>🔧 向狱友<b>购买材料</b>，在合成栏组合出越狱工具。<b>违禁品</b>(红字)被搜到会没收，藏进书桌暗格才安全！</p>
+        <p>⛏️ 越狱路线：<b>凿穿牢房外墙</b>(海报遮洞)、<b>剪断围栏</b>、<b>床下挖地道</b>(需木支撑)、<b>偷钥匙拓模</b>开门溜走。</p>
+        <p>🚨 热度满格会触发警报，被狱警抓住将关禁闭并没收身上的违禁品。</p>
+        <p>💪 健身房练力量、跑步机练速度、图书馆读书涨智力(解锁高级配方)。</p>
+      </div>
+      <button id="help-close" class="mc-btn">返回</button>
+    </div>
+  </div>
+
+  <!-- 结局界面 -->
+  <div id="end-screen" class="modal hidden">
+    <div class="mc-panel" id="end-panel">
+      <div id="end-title">越狱成功！</div>
+      <div id="end-detail"></div>
+      <button id="end-restart" class="mc-btn big">再玩一次</button>
+    </div>
+  </div>
+
+  <!-- 全屏渐变(禁闭/睡觉) -->
+  <div id="fade-overlay"></div>
+</div>
+
+<script src="js/textures.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/items.js"></script>
+<script src="js/world.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/systems.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

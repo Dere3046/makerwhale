@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方块木筏 · Block Raft</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- ======== HUD ======== -->
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="vignette"></div>
+  <div id="damage-flash"></div>
+  <div id="underwater-overlay"></div>
+
+  <div id="stats-bars">
+    <div class="stat-row" id="health-row"></div>
+    <div class="stat-cols">
+      <div class="stat-row" id="hunger-row"></div>
+      <div class="stat-row" id="thirst-row"></div>
+    </div>
+    <div class="stat-row" id="oxygen-row"></div>
+  </div>
+
+  <div id="hotbar"></div>
+  <div id="held-item-name"></div>
+
+  <div id="day-info">
+    <span id="day-count">第 1 天</span>
+    <div id="clock"><div id="clock-dial"></div></div>
+  </div>
+
+  <div id="shark-warning" class="hidden">⚠ 鲨鱼正在袭击木筏！</div>
+  <div id="interact-tip" class="hidden"></div>
+  <div id="build-panel" class="hidden"></div>
+  <div id="toast-area"></div>
+  <div id="progress-cast" class="hidden"><div id="progress-cast-fill"></div><span id="progress-cast-label"></span></div>
+</div>
+
+<!-- ======== 背包 / 合成 ======== -->
+<div id="inventory-screen" class="screen hidden">
+  <div id="inv-window">
+    <div id="inv-left">
+      <div class="inv-title">物品栏</div>
+      <div id="inv-grid"></div>
+      <div id="inv-hotbar"></div>
+    </div>
+    <div id="inv-right">
+      <div class="inv-title">合成 <span id="craft-hint">— 收集材料解锁配方</span></div>
+      <div id="craft-tabs"></div>
+      <div id="craft-list"></div>
+    </div>
+  </div>
+</div>
+<div id="drag-ghost" class="hidden"></div>
+<div id="tooltip" class="hidden"></div>
+
+<!-- ======== 主菜单 ======== -->
+<div id="main-menu" class="screen">
+  <div id="menu-panorama"></div>
+  <div id="menu-content">
+    <h1 id="game-title">方块木筏</h1>
+    <div id="splash-text">在方块海洋中求生！</div>
+    <div class="menu-buttons">
+      <button class="mc-btn" id="btn-continue">继续游戏</button>
+      <button class="mc-btn" id="btn-new">新的世界</button>
+      <button class="mc-btn" id="btn-help">操作说明</button>
+    </div>
+    <div id="menu-footer">方块木筏 v1.0 · 木筏求生 × 方块世界 融合玩法</div>
+  </div>
+</div>
+
+<!-- ======== 暂停菜单 ======== -->
+<div id="pause-menu" class="screen hidden">
+  <div class="pause-box">
+    <h2>游戏暂停</h2>
+    <button class="mc-btn" id="btn-resume">回到游戏</button>
+    <button class="mc-btn" id="btn-help2">操作说明</button>
+    <div class="volume-row">音量 <input type="range" id="volume-slider" min="0" max="100" value="70"></div>
+    <div class="volume-row">音乐 <input type="range" id="music-slider" min="0" max="100" value="50"></div>
+    <button class="mc-btn" id="btn-save-quit">保存并退出主菜单</button>
+  </div>
+</div>
+
+<!-- ======== 帮助 ======== -->
+<div id="help-screen" class="screen hidden">
+  <div class="help-box">
+    <h2>操作说明</h2>
+    <div class="help-cols">
+      <div>
+        <p><b>W A S D</b> — 移动 / 游泳</p>
+        <p><b>空格</b> — 跳跃 / 上浮</p>
+        <p><b>Shift</b> — 潜行（不会掉下木筏）/ 下潜</p>
+        <p><b>E</b> — 打开背包与合成</p>
+        <p><b>1 ~ 9 / 滚轮</b> — 切换快捷栏</p>
+        <p><b>Q</b> — 丢弃手中物品</p>
+        <p><b>R</b> — 手持锤子时切换建造部件</p>
+      </div>
+      <div>
+        <p><b>左键</b> — 抛钩爪 / 攻击 / 砍树 / 甩竿</p>
+        <p><b>右键</b> — 放置 / 交互 / 吃喝 / 装水</p>
+        <p>🪝 用<b>钩爪</b>收集海上漂浮物</p>
+        <p>🔨 用<b>建造锤</b>扩建你的木筏</p>
+        <p>🦈 用<b>矛</b>反击啃咬木筏的鲨鱼</p>
+        <p>🏝️ 抛锚后可以游去岛屿探险</p>
+      </div>
+    </div>
+    <button class="mc-btn" id="btn-help-close">返回</button>
+  </div>
+</div>
+
+<!-- ======== 死亡界面 ======== -->
+<div id="death-screen" class="screen hidden">
+  <h1>你死了！</h1>
+  <p id="death-cause"></p>
+  <p id="death-days"></p>
+  <button class="mc-btn" id="btn-respawn">重生</button>
+</div>
+
+<!-- ======== 睡觉过渡 ======== -->
+<div id="sleep-fade" class="hidden"></div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/raft.js"></script>
+<script src="js/shark.js"></script>
+<script src="js/player.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
